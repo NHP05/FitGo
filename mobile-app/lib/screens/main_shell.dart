@@ -151,7 +151,7 @@ class _DesktopDemoTopBar extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               const Text(
-                'FitGo Mobile App (Flutter Web Demo)',
+                'FitGo — Ứng dụng Hội viên',
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   fontWeight: FontWeight.w700,

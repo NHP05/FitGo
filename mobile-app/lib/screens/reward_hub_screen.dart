@@ -415,7 +415,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
         ),
         const SizedBox(height: 10),
 
-        // SV1 Legal Notice: Non-cash + Daily Cap
+        // Legal Notice: Non-cash + Daily Cap
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(

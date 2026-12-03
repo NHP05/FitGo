@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// FitGo Brand Guidelines & Design System (SV4)
+/// FitGo Brand Guidelines & Design System
 class FitGoColors {
   static const Color emeraldFit = Color(0xFF10B981);
   static const Color emeraldDark = Color(0xFF059669);

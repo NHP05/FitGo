@@ -280,11 +280,11 @@ export function B2bCodePanel({
           })}
         </div>
 
-        {/* Phase 2 transparency note (SV3 T5) */}
+        {/* Phase 2 transparency note */}
         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2 text-[11px] text-slate-600">
           <Info className="w-4 h-4 text-navyFit shrink-0 mt-0.5" aria-hidden="true" />
           <span>
-            <strong>Phạm vi MVP (CV08–CV11):</strong> Cổng hỗ trợ cấp &amp; đối soát mã B2B2C. Tính năng CRM tự động nhắc gia hạn gói tập thuộc Giai đoạn 2.
+            <strong>Phạm vi hiện tại:</strong> Cổng hỗ trợ cấp &amp; đối soát mã B2B2C. Tính năng CRM tự động nhắc gia hạn gói tập sẽ được bổ sung ở Giai đoạn 2.
           </span>
         </div>
       </div>

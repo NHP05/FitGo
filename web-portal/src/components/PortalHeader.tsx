@@ -46,7 +46,7 @@ export function PortalHeader({
                 B2B Partner Portal
               </span>
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emeraldFit/20 text-emeraldFit border border-emeraldFit/30">
-                CV08 Production Frame
+                Partner Dashboard
               </span>
             </div>
             <p className="text-xs text-slate-300 truncate">

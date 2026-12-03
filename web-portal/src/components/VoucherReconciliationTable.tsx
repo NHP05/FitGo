@@ -45,7 +45,7 @@ export function VoucherReconciliationTable({
               Đối soát E-Voucher Thời gian thực (3 Nhóm đối tác)
             </h2>
             <p className="text-xs text-slate-500">
-              Bao gồm đủ đối tác SV2 &amp; SV4: Phúc Long, Jollibee, Lotteria, FreshBowl, WheyStore, Co.opmart, WinMart, Coolmate
+              Hệ thống đối tác: Phúc Long, Jollibee, Lotteria, FreshBowl, WheyStore, Co.opmart, WinMart, Coolmate
             </p>
           </div>
         </div>

@@ -39,7 +39,7 @@ class WorkoutPlanScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Thiết lập Hồ sơ Tập luyện (T1b)',
+                'Thiết lập Hồ sơ Tập luyện',
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   fontWeight: FontWeight.w800,
@@ -224,7 +224,7 @@ class WorkoutPlanScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // T1b: Sample label + Quick Profile Trigger
+        // Sample label + Quick Profile Trigger
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -414,7 +414,7 @@ class WorkoutPlanScreen extends StatelessWidget {
         ),
         const SizedBox(height: 14),
 
-        // T1b: Prominent CTA "Xem bài hôm nay"
+        // Prominent CTA "Xem bài hôm nay"
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(

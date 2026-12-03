@@ -33,7 +33,7 @@
   <path d="M64 58L69 63L79 49L74.5 46L68.5 54.5L66.5 52.5L64 58Z" fill="#F97316"/>
 
   <text x="98" y="48" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="20" fill="#FFFFFF">KIẾN TRÚC HỆ THỐNG FITGO — 5 LỚP (HYBRID EDGE AI &amp; CLOUD)</text>
-  <text x="98" y="70" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="13" fill="#CBD5E1">CO3027 Nhóm G4 • Slide Trang 8 &amp; Mục 4.1.2 • “Tập có kỷ luật – Nhận quà mỗi ngày”</text>
+  <text x="98" y="70" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="13" fill="#CBD5E1">Hệ sinh thái FitGo • “Tập có kỷ luật – Nhận quà mỗi ngày”</text>
 
   <!-- Right Legend Pills -->
   <rect x="935" y="34" width="145" height="32" rx="8" fill="#10B981" fill-opacity="0.18" stroke="#10B981" stroke-width="1"/>
@@ -52,13 +52,13 @@
   <!-- Mobile App Card -->
   <rect x="256" y="116" width="470" height="78" rx="12" fill="#F8FAFC" stroke="#10B981" stroke-width="1.5"/>
   <text x="276" y="140" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="14" fill="#0F172A">Flutter Mobile App (iOS / Android / Flutter Web :3001)</text>
-  <text x="276" y="160" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="12" fill="#1E293B">5 Tabs: Kích hoạt (T2) • Lộ trình (T1b) • AI Pose (T3) • Dinh dưỡng • Đổi quà (T4)</text>
-  <text x="276" y="179" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="11.5" fill="#10B981">Kế thừa 100% Design System SV4 &amp; Miễn trừ Y khoa SV1</text>
+  <text x="276" y="160" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="12" fill="#1E293B">5 Tabs: Kích hoạt • Lộ trình • AI Pose • Dinh dưỡng • Đổi quà</text>
+  <text x="276" y="179" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="11.5" fill="#10B981">Chuẩn Nhận diện Thương hiệu FitGo &amp; Miễn trừ Y khoa</text>
 
   <!-- Web Portal Card -->
   <rect x="752" y="116" width="484" height="78" rx="12" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
   <text x="772" y="140" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="14" fill="#0F172A">Next.js B2B Partner Portal (TypeScript + Tailwind :3000)</text>
-  <text x="772" y="160" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="12" fill="#1E293B">4 KPI Quản trị • Cấp mã B2B2C một chạm Copy (T5) • Đối soát E-Voucher</text>
+  <text x="772" y="160" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="12" fill="#1E293B">4 KPI Quản trị • Cấp mã B2B2C một chạm Copy • Đối soát E-Voucher</text>
   <text x="772" y="179" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="11.5" fill="#F97316">Tách trạng thái Sẵn sàng (Chưa dùng) vs Đã kích hoạt</text>
 
   <!-- ==================== LAYER 2: ON-DEVICE EDGE AI LAYER ==================== -->
@@ -126,7 +126,7 @@
   <!-- 6 NestJS Modules (2 rows x 3 cols) -->
   <rect x="256" y="490" width="314" height="44" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
   <text x="413" y="510" text-anchor="middle" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="12.5" fill="#0F172A">1. Auth &amp; User Profile</text>
-  <text x="413" y="526" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="400" font-size="11" fill="#475569">JWT • Hồ sơ thể chất • Consent SV1</text>
+  <text x="413" y="526" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="400" font-size="11" fill="#475569">JWT • Hồ sơ thể chất • Miễn trừ Y khoa</text>
 
   <rect x="588" y="490" width="314" height="44" rx="9" fill="#F8FAFC" stroke="#10B981" stroke-width="1.4"/>
   <text x="745" y="510" text-anchor="middle" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="12.5" fill="#0F172A">2. B2B2C Code &amp; Subscription</text>
@@ -184,5 +184,5 @@
   <text x="1144" y="707" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="10.5" fill="#065F46">WheyStore, Co.op, Coolmate</text>
 
   <!-- Footer caption -->
-  <text x="26" y="768" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="11" fill="#64748B">FitGo Architecture v1.0 (CV08) • Palette: #0F172A (Deep Navy) • #10B981 (Emerald Green) • #F97316 (Energetic Orange) • #F8FAFC (Slate Light)</text>
+  <text x="26" y="768" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="11" fill="#64748B">FitGo System Architecture v1.0 • Palette: #0F172A (Deep Navy) • #10B981 (Emerald Green) • #F97316 (Energetic Orange) • #F8FAFC (Slate Light)</text>
 </svg>

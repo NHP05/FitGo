@@ -4,7 +4,7 @@ import * as net from 'net';
 export interface HealthResponse {
   status: 'ok';
   service: string;
-  stage: string;
+  version: string;
   rewardUnit: string;
   stack: {
     runtime: string;
@@ -44,7 +44,7 @@ export class HealthService {
     return {
       status: 'ok',
       service: 'fitgo-backend',
-      stage: 'CV08',
+      version: '1.0.0',
       rewardUnit: 'FitPoints',
       stack: {
         runtime: 'NestJS + TypeScript',

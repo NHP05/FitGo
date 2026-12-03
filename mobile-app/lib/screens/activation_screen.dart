@@ -80,7 +80,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '1. Miễn trừ Trách nhiệm Y khoa (SV1):',
+                '1. Miễn trừ Trách nhiệm Y khoa:',
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
               ),
               SizedBox(height: 4),
@@ -168,7 +168,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Current Membership & Unlocked Benefits (T2)
+        // Current Membership & Unlocked Benefits
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -589,7 +589,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
         ),
         const SizedBox(height: 14),
 
-        // SV1 Legal & Medical Disclaimer Card
+        // Legal & Medical Disclaimer Card
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -610,7 +610,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
                   SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Miễn trừ Y khoa & Cam kết Edge AI (SV1)',
+                      'Miễn trừ Y khoa & Cam kết Edge AI',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 12.5,

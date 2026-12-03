@@ -141,7 +141,7 @@ class FitGoStateStore extends ChangeNotifier {
       title: 'FitGo Premium Cá nhân (${plan.priceText}${plan.periodText})',
       badgeText: 'Gói B2C • Dùng thử 7 ngày',
       description:
-          'Đã kích hoạt ${plan.name}. Thanh toán qua Google Play / Apple IAP (mô phỏng CV08).',
+          'Đã kích hoạt ${plan.name}. Thanh toán qua Google Play / Apple IAP (Chế độ dùng thử).',
       unlockedBenefits: const [
         'Không giới hạn AI Pose sửa tư thế thời gian thực',
         'Thực đơn Macro & Calo bản địa hóa theo mục tiêu',

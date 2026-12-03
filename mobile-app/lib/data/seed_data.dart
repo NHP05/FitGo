@@ -75,7 +75,7 @@ class FitGoSeedData {
     ),
   ];
 
-  /// Khớp 100% 3 nhóm đối tác từ SV2 & SV4
+  /// Danh sách E-Voucher thuộc 3 nhóm đối tác chính thức
   static const List<VoucherItem> vouchers = [
     // Nhóm 1: F&B
     VoucherItem(

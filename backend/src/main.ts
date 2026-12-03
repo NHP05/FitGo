@@ -31,17 +31,17 @@ async function bootstrap(): Promise<void> {
   );
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('FitGo API (CO3027)')
+    .setTitle('FitGo API')
     .setDescription(
-      'FitGo — “Tập có kỷ luật – Nhận quà mỗi ngày” | RESTful API Skeleton (CV08) sẵn sàng mở rộng ERD & nghiệp vụ ở CV09.',
+      'FitGo — “Tập có kỷ luật – Nhận quà mỗi ngày” | RESTful API cho Mobile App và B2B Partner Portal.',
     )
-    .setVersion('0.1.0')
+    .setVersion('1.0.0')
     .addTag('health', 'Kiểm tra trạng thái API, PostgreSQL và Redis (Graceful)')
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document, {
-    customSiteTitle: 'FitGo API Docs | CO3027',
+    customSiteTitle: 'FitGo API Docs',
   });
 
   const port = Number(process.env.PORT ?? 4000);

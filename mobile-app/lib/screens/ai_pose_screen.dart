@@ -21,7 +21,7 @@ class AiPoseScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Transparent Mode Label (T3) + Exercise Selector
+          // Transparent Mode Label + Exercise Selector
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -47,8 +47,8 @@ class AiPoseScreen extends StatelessWidget {
                       ),
                       child: Text(
                         store.isSimulationMode
-                            ? 'Chế độ Mô phỏng (Chờ gắn MediaPipe CV10)'
-                            : 'Camera AI Thực (MediaPipe CV10 Ready)',
+                            ? 'Chế độ Mô phỏng (Chưa kết nối Camera AI)'
+                            : 'Camera AI Thực (MediaPipe Edge AI)',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -338,7 +338,7 @@ class AiPoseScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
 
-          // Simulation Actions + Retry Button (T3)
+          // Simulation Actions + Retry Button
           Row(
             children: [
               Expanded(
@@ -410,7 +410,7 @@ class AiPoseScreen extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  store.isSimulationMode ? 'Xem nhãn CV10' : 'Về Mô phỏng',
+                  store.isSimulationMode ? 'Chuyển Camera AI' : 'Về Mô phỏng',
                   style: const TextStyle(fontSize: 11.5),
                 ),
               ),
