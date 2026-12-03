@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+web-portal/.next/
+web-portal/out/
+web-portal/next-env.d.ts
+
+# NestJS
+backend/dist/
+backend/coverage/
+
+# Flutter / Dart
+mobile-app/.dart_tool/
+mobile-app/.packages
+mobile-app/build/
+mobile-app/.flutter-plugins
+mobile-app/.flutter-plugins-dependencies
+mobile-app/android/.gradle/
+mobile-app/ios/Pods/
+mobile-app/ios/.symlinks/
+
+# Environment & Logs
+.env
+backend/.env
+web-portal/.env
+web-portal/.env.local
+*.log
+npm-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Keep Docs intact (read-only reference)
+!Docs/
+!docs_tech/

@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitGo – Interactive Prototype (CV06) | CO3027</title>
+  <!-- Google Fonts: Montserrat & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            emeraldFit: '#10B981',
+            navyFit: '#0F172A',
+            orangeFit: '#F97316',
+            slateBg: '#F8FAFC',
+            slateText: '#1E293B',
+          },
+          fontFamily: {
+            heading: ['Montserrat', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+
+    /* Wireframe Low-Fi Mode Overrides */
+    body.wireframe-mode {
+      background-color: #E2E8F0 !important;
+      font-family: 'Courier New', monospace !important;
+    }
+    body.wireframe-mode .brand-gradient,
+    body.wireframe-mode .bg-emeraldFit,
+    body.wireframe-mode .bg-orangeFit,
+    body.wireframe-mode .bg-navyFit,
+    body.wireframe-mode .bg-emerald-50,
+    body.wireframe-mode .bg-orange-50,
+    body.wireframe-mode .bg-amber-50,
+    body.wireframe-mode .bg-blue-50 {
+      background: #F1F5F9 !important;
+      color: #0F172A !important;
+      border: 2px dashed #64748B !important;
+      box-shadow: none !important;
+    }
+    body.wireframe-mode .text-emeraldFit,
+    body.wireframe-mode .text-orangeFit,
+    body.wireframe-mode .text-white {
+      color: #0F172A !important;
+    }
+    body.wireframe-mode .phone-shell {
+      border-color: #475569 !important;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important;
+    }
+    body.wireframe-mode img,
+    body.wireframe-mode .img-placeholder {
+      filter: grayscale(100%) contrast(80%);
+      border: 1px dashed #64748B;
+    }
+
+    /* AI Skeleton Pulse Animation */
+    @keyframes pulseJoint {
+      0%, 100% { r: 6; opacity: 1; }
+      50% { r: 8.5; opacity: 0.75; }
+    }
+    .ai-joint {
+      animation: pulseJoint 1.4s infinite ease-in-out;
+    }
+    @keyframes scanLine {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(210px); }
+      100% { transform: translateY(0px); }
+    }
+    .ai-scanline {
+      animation: scanLine 3s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-200/80 text-slateText font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- TOP PROTOTYPE CONTROL BAR (SV3 / SV4 Testing & Presentation Switcher) -->
+  <header class="sticky top-0 z-50 bg-navyFit text-white border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center shadow-inner">
+          <svg width="26" height="26" viewBox="0 0 120 120" fill="none">
+            <path d="M32 94V34C32 26.268 38.268 20 46 20H88L78 36H50V52H76L66 68H50V94H32Z" fill="#10B981"/>
+            <path d="M64 78L78 92L106 54L93 45L76 69L71 64L64 78Z" fill="#F97316"/>
+            <circle cx="98" cy="28" r="7" fill="#34D399"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-heading font-extrabold text-lg tracking-tight">Fit<span class="text-emeraldFit">Go</span></span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emeraldFit/20 text-emeraldFit border border-emeraldFit/30">CV06 Interactive Prototype</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">“Tập có kỷ luật – Nhận quà mỗi ngày” • Design System v1.0</p>
+        </div>
+      </div>
+
+      <!-- Platform Mode Switcher -->
+      <div class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700">
+        <button id="btn-mode-mobile" onclick="switchPlatform('mobile')" class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emeraldFit text-white shadow">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+          <span>Mobile App (Hội viên)</span>
+        </button>
+        <button id="btn-mode-b2b" onclick="switchPlatform('b2b')" class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Web Portal (Đối tác B2B)</span>
+        </button>
+      </div>
+
+      <!-- Fidelity Toggle (High-Fi vs Low-Fi Wireframe) & User Quick Status -->
+      <div class="flex items-center gap-2.5">
+        <button id="btn-fidelity" onclick="toggleFidelity()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-200 transition">
+          <i data-lucide="layers" class="w-4 h-4 text-orangeFit"></i>
+          <span id="fidelity-label">Chế độ: High-Fi UI</span>
+        </button>
+        <div class="hidden md:flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700">
+          <i data-lucide="flame" class="w-4 h-4 text-orangeFit"></i>
+          <span class="text-xs font-bold text-white" id="header-points">1,250 FitPoints</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION CONTAINER (Replaces alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: MOBILE APP PROTOTYPE (IPHONE / ANDROID SHELL)                 -->
+  <!-- ===================================================================== -->
+  <main id="view-mobile" class="flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8 py-6 px-4 max-w-7xl mx-auto w-full">
+
+    <!-- Left Helper Card for Usability Testing (SV3 & SV4 Guide) -->
+    <aside class="w-full lg:w-80 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 order-2 lg:order-1">
+      <div class="flex items-center gap-2 text-navyFit font-heading font-bold text-sm mb-3">
+        <i data-lucide="clipboard-check" class="w-4 h-4 text-emeraldFit"></i>
+        <span>Kịch bản Test UX (SV3 & SV4)</span>
+      </div>
+      <p class="text-xs text-slate-500 mb-4 leading-relaxed">
+        Dùng các bước dưới đây để kiểm thử trải nghiệm người dùng hoặc chụp ảnh minh họa Mục 3.2.2:
+      </p>
+      <div class="space-y-2.5 text-xs">
+        <div onclick="switchTab('tab-onboarding')" class="p-3 rounded-xl bg-slateBg hover:bg-emerald-50/70 border border-slate-200 cursor-pointer transition">
+          <div class="font-bold text-navyFit flex items-center justify-between">
+            <span>1. Kích hoạt B2B2C / Premium</span>
+            <span class="text-[10px] px-1.5 py-0.5 bg-emerald-100 text-emerald-700 rounded">Tab 1</span>
+          </div>
+          <p class="text-slate-500 mt-1">Nhập mã phòng gym <code class="font-bold text-orangeFit">FITGOGYM26</code> để mở khóa huy hiệu Premium miễn phí.</p>
+        </div>
+
+        <div onclick="switchTab('tab-home')" class="p-3 rounded-xl bg-slateBg hover:bg-emerald-50/70 border border-slate-200 cursor-pointer transition">
+          <div class="font-bold text-navyFit flex items-center justify-between">
+            <span>2. Xem lộ trình & Chuỗi Streak</span>
+            <span class="text-[10px] px-1.5 py-0.5 bg-emerald-100 text-emerald-700 rounded">Tab 2</span>
+          </div>
+          <p class="text-slate-500 mt-1">Kiểm tra tiến độ mục tiêu tuần, bài tập cá nhân hóa và bấm CTA cam.</p>
+        </div>
+
+        <div onclick="switchTab('tab-ai')" class="p-3 rounded-xl bg-slateBg hover:bg-emerald-50/70 border border-slate-200 cursor-pointer transition">
+          <div class="font-bold text-navyFit flex items-center justify-between">
+            <span>3. Tập luyện với AI Pose</span>
+            <span class="text-[10px] px-1.5 py-0.5 bg-orange-100 text-orange-700 rounded">Tab 3 ★</span>
+          </div>
+          <p class="text-slate-500 mt-1">Bấm <b>"Rep chuẩn (+25đ)"</b> hoặc <b>"Sai góc lưng"</b> để xem phản hồi AI thời gian thực.</p>
+        </div>
+
+        <div onclick="switchTab('tab-social')" class="p-3 rounded-xl bg-slateBg hover:bg-emerald-50/70 border border-slate-200 cursor-pointer transition">
+          <div class="font-bold text-navyFit flex items-center justify-between">
+            <span>4. Dinh dưỡng & Cộng đồng Gym</span>
+            <span class="text-[10px] px-1.5 py-0.5 bg-emerald-100 text-emerald-700 rounded">Tab 4</span>
+          </div>
+          <p class="text-slate-500 mt-1">Theo dõi Macro Calo/Protein và đua top BXH cùng hội viên tại phòng.</p>
+        </div>
+
+        <div onclick="switchTab('tab-reward')" class="p-3 rounded-xl bg-slateBg hover:bg-emerald-50/70 border border-slate-200 cursor-pointer transition">
+          <div class="font-bold text-navyFit flex items-center justify-between">
+            <span>5. Đổi E-Voucher Reward Hub</span>
+            <span class="text-[10px] px-1.5 py-0.5 bg-orange-100 text-orange-700 rounded">Tab 5 ★</span>
+          </div>
+          <p class="text-slate-500 mt-1">Dùng FitPoints vừa kiếm được đổi mã QR giảm giá Whey/Salad từ đối tác.</p>
+        </div>
+      </div>
+
+      <!-- Design System Swatches Reference -->
+      <div class="mt-5 pt-4 border-t border-slate-100">
+        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Design Tokens (WCAG >= 4.5:1)</div>
+        <div class="grid grid-cols-3 gap-2 text-[10px] font-mono text-center">
+          <div class="p-1.5 rounded-lg bg-emeraldFit text-white font-bold">#10B981</div>
+          <div class="p-1.5 rounded-lg bg-navyFit text-white font-bold">#0F172A</div>
+          <div class="p-1.5 rounded-lg bg-orangeFit text-white font-bold">#F97316</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Mobile Device Frame -->
+    <section class="order-1 lg:order-2 flex flex-col items-center">
+      <div class="phone-shell relative w-[375px] sm:w-[390px] h-[780px] bg-slateBg rounded-[46px] border-[10px] border-navyFit shadow-2xl overflow-hidden flex flex-col">
+        
+        <!-- Dynamic Island / Status Bar -->
+        <div id="phone-statusbar" class="bg-slateBg text-navyFit px-6 pt-3 pb-2 flex items-center justify-between text-xs font-semibold select-none z-20 transition-colors">
+          <span>09:41</span>
+          <div class="w-24 h-5 bg-navyFit rounded-full flex items-center justify-end px-2">
+            <span class="w-2 h-2 rounded-full bg-emeraldFit animate-pulse"></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+            <i data-lucide="battery-charging" class="w-4 h-4 text-emeraldFit"></i>
+          </div>
+        </div>
+
+        <!-- SCREEN CONTENT AREA (Scrollable) -->
+        <div id="phone-screen" class="flex-1 overflow-y-auto overflow-x-hidden relative">
+
+          <!-- ========================================================= -->
+          <!-- TAB 1: ONBOARDING & B2B2C ACTIVATION                      -->
+          <!-- ========================================================= -->
+          <div id="tab-onboarding" class="tab-pane p-4 space-y-4">
+            <!-- Hero Header -->
+            <div class="bg-navyFit text-white rounded-3xl p-5 relative overflow-hidden">
+              <div class="relative z-10">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emeraldFit/20 text-emeraldFit text-[11px] font-semibold mb-2">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span>Xin chào, Minh Khôi!</span>
+                </div>
+                <h1 class="font-heading font-extrabold text-xl leading-snug">Kích hoạt đặc quyền Hội viên FitGo</h1>
+                <p class="text-xs text-slate-300 mt-1">Liên kết phòng gym đối tác để mở khóa AI Huấn luyện viên miễn phí.</p>
+              </div>
+              <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-emeraldFit/15"></div>
+            </div>
+
+            <!-- Current Membership Status Card -->
+            <div id="membership-card" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Gói hiện tại</span>
+                  <h2 id="membership-title" class="font-heading font-bold text-base text-navyFit mt-0.5">Freemium (Cơ bản)</h2>
+                </div>
+                <span id="membership-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+                  Giới hạn 2 bài AI/ngày
+                </span>
+              </div>
+              <p id="membership-desc" class="text-xs text-slate-500 mt-2">
+                Bạn đang dùng bản miễn phí. Nhập mã từ quầy lễ tân phòng gym hoặc nâng cấp Premium để mở khóa toàn bộ tính năng.
+              </p>
+            </div>
+
+            <!-- B2B2C Gym Partner Code Input -->
+            <div class="bg-white rounded-2xl p-4 border-2 border-emeraldFit/40 shadow-sm space-y-3">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emeraldFit flex items-center justify-center">
+                  <i data-lucide="qr-code" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h3 class="font-heading font-bold text-sm text-navyFit">Mã đối tác Phòng Gym (B2B2C)</h3>
+                  <p class="text-[11px] text-slate-500">Dùng thử mã mẫu: <button onclick="fillSampleCode()" class="font-mono font-bold text-orangeFit underline">FITGOGYM26</button></p>
+                </div>
+              </div>
+
+              <div class="flex gap-2">
+                <input id="gym-code-input" type="text" placeholder="Nhập mã (VD: FITGOGYM26)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono font-bold uppercase focus:outline-none focus:border-emeraldFit" />
+                <button onclick="activateGymCode()" class="px-4 py-2.5 rounded-xl bg-emeraldFit hover:bg-emerald-600 text-white font-semibold text-xs shadow-sm transition">
+                  Kích hoạt
+                </button>
+              </div>
+
+              <button onclick="simulateQrScan()" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-navyFit font-semibold text-xs flex items-center justify-center gap-2 transition">
+                <i data-lucide="scan-line" class="w-4 h-4 text-emeraldFit"></i>
+                <span>Quét mã QR tại quầy lễ tân Gym</span>
+              </button>
+            </div>
+
+            <!-- B2C Direct Subscription Option -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-orange-100 text-orangeFit text-[11px] font-bold">Gói B2C Trực tiếp</span>
+                <span class="font-heading font-extrabold text-base text-navyFit">79.000đ<span class="text-xs font-normal text-slate-500">/tháng</span></span>
+              </div>
+              <h3 class="font-heading font-bold text-sm text-navyFit">FitGo Premium Cá nhân</h3>
+              <ul class="mt-2.5 space-y-1.5 text-xs text-slate-600">
+                <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emeraldFit shrink-0"></i> Không giới hạn AI Pose sửa tư thế 3D</li>
+                <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emeraldFit shrink-0"></i> Thực đơn Macro & Calo tự động theo mục tiêu</li>
+                <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emeraldFit shrink-0"></i> Nhân đôi (x2) tốc độ tích điểm FitPoints</li>
+              </ul>
+              <button onclick="upgradeB2C()" class="mt-3.5 w-full py-3 rounded-xl bg-orangeFit hover:bg-orange-600 text-white font-heading font-bold text-xs shadow-md shadow-orange-500/20 transition">
+                Nâng cấp Premium ngay (Dùng thử 7 ngày)
+              </button>
+            </div>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- TAB 2: HOME & PERSONALIZED WORKOUT PLAN                   -->
+          <!-- ========================================================= -->
+          <div id="tab-home" class="tab-pane hidden p-4 space-y-4">
+            <!-- Top Greeting & FitPoints Pill -->
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs text-slate-500">Chào buổi tối, <span class="font-bold text-navyFit">Minh Khôi</span> 👋</p>
+                <h1 class="font-heading font-extrabold text-lg text-navyFit">Hôm nay tập gì nào?</h1>
+              </div>
+              <button onclick="switchTab('tab-reward')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-50 border border-orange-200 text-orangeFit font-bold text-xs">
+                <i data-lucide="coins" class="w-3.5 h-3.5"></i>
+                <span class="user-points-display">1,250</span>
+              </button>
+            </div>
+
+            <!-- Streak & Gamification Progress Card -->
+            <div class="bg-navyFit text-white rounded-3xl p-4 shadow-md space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-10 h-10 rounded-2xl bg-orangeFit/20 border border-orangeFit/40 flex items-center justify-center">
+                    <i data-lucide="flame" class="w-5 h-5 text-orangeFit"></i>
+                  </div>
+                  <div>
+                    <div class="font-heading font-extrabold text-base"><span id="streak-days">6</span> Ngày Kỷ Luật</div>
+                    <p class="text-[11px] text-slate-300">Tập thêm 1 buổi nhận thưởng +100 FitPoints!</p>
+                  </div>
+                </div>
+                <span id="home-tier-badge" class="px-2.5 py-1 rounded-lg bg-slate-800 text-[10px] font-bold text-emeraldFit border border-emeraldFit/30">
+                  FREEMIUM
+                </span>
+              </div>
+
+              <!-- 7-Day Streak Dots -->
+              <div class="grid grid-cols-7 gap-1.5 pt-1 text-center text-[10px]">
+                <div class="py-1.5 rounded-lg bg-emeraldFit text-white font-bold">T2 ✓</div>
+                <div class="py-1.5 rounded-lg bg-emeraldFit text-white font-bold">T3 ✓</div>
+                <div class="py-1.5 rounded-lg bg-emeraldFit text-white font-bold">T4 ✓</div>
+                <div class="py-1.5 rounded-lg bg-emeraldFit text-white font-bold">T5 ✓</div>
+                <div class="py-1.5 rounded-lg bg-emeraldFit text-white font-bold">T6 ✓</div>
+                <div class="py-1.5 rounded-lg bg-emeraldFit text-white font-bold">T7 ✓</div>
+                <div id="today-streak-dot" class="py-1.5 rounded-lg bg-slate-800 border border-dashed border-orangeFit text-orangeFit font-bold">CN</div>
+              </div>
+
+              <!-- Reward Milestone Bar -->
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-slate-300">Mục tiêu đổi Whey Protein 15%</span>
+                  <span class="font-bold text-emeraldFit"><span class="user-points-display">1,250</span> / 1,500 đ</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="points-progress-bar" class="h-full bg-emeraldFit rounded-full transition-all duration-500" style="width: 83%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Primary CTA Banner -->
+            <div class="bg-gradient-to-r from-emerald-500 to-teal-600 rounded-2xl p-4 text-white shadow-md flex items-center justify-between">
+              <div class="space-y-1 max-w-[65%]">
+                <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">AI Coach Sẵn Sàng</span>
+                <h2 class="font-heading font-extrabold text-sm">Lộ trình Tân thủ – Ngày 12</h2>
+                <p class="text-[11px] text-emerald-50">Toàn thân (Squat, Push-up, Plank) • ~25 phút</p>
+              </div>
+              <button onclick="switchTab('tab-ai')" class="px-3.5 py-3 rounded-xl bg-orangeFit hover:bg-orange-600 text-white font-heading font-bold text-xs shadow-lg flex items-center gap-1.5 shrink-0 transition transform active:scale-95">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <span>Tập AI ngay</span>
+              </button>
+            </div>
+
+            <!-- MVP Exercise List (3-5 Core AI Exercises) -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-heading font-bold text-sm text-navyFit">Bài tập hôm nay (Hỗ trợ AI)</h3>
+                <span class="text-[11px] text-emeraldFit font-semibold">3/3 Sẵn sàng</span>
+              </div>
+
+              <!-- Exercise 1 -->
+              <div onclick="startSpecificExercise('Squat (Gánh đùi)')" class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-emeraldFit flex items-center justify-between cursor-pointer transition shadow-sm">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emeraldFit flex items-center justify-center font-heading font-extrabold text-sm">
+                    01
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <h4 class="font-bold text-xs text-navyFit">Bodyweight Squat</h4>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">AI Pose</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5">3 hiệp × 12 lần • Đùi trước & Mông</p>
+                  </div>
+                </div>
+                <div class="w-8 h-8 rounded-full bg-orange-50 text-orangeFit flex items-center justify-center">
+                  <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                </div>
+              </div>
+
+              <!-- Exercise 2 -->
+              <div onclick="startSpecificExercise('Push-up (Chống đẩy)')" class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-emeraldFit flex items-center justify-between cursor-pointer transition shadow-sm">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emeraldFit flex items-center justify-center font-heading font-extrabold text-sm">
+                    02
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <h4 class="font-bold text-xs text-navyFit">Standard Push-up</h4>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">AI Pose</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5">3 hiệp × 10 lần • Ngực, Vai & Tay sau</p>
+                  </div>
+                </div>
+                <div class="w-8 h-8 rounded-full bg-orange-50 text-orangeFit flex items-center justify-center">
+                  <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                </div>
+              </div>
+
+              <!-- Exercise 3 -->
+              <div onclick="startSpecificExercise('Forearm Plank')" class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-emeraldFit flex items-center justify-between cursor-pointer transition shadow-sm">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emeraldFit flex items-center justify-center font-heading font-extrabold text-sm">
+                    03
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <h4 class="font-bold text-xs text-navyFit">Forearm Plank</h4>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">AI Pose</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5">3 hiệp × 45 giây • Cơ bụng lõi (Core)</p>
+                  </div>
+                </div>
+                <div class="w-8 h-8 rounded-full bg-orange-50 text-orangeFit flex items-center justify-center">
+                  <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- TAB 3: AI POSE CAMERA (CORE DIFFERENTIATOR)               -->
+          <!-- ========================================================= -->
+          <div id="tab-ai" class="tab-pane hidden bg-navyFit text-white min-h-full p-4 flex flex-col justify-between space-y-3">
+            <!-- Top Bar inside AI Mode -->
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emeraldFit animate-ping"></span>
+                  <span class="text-[10px] font-mono uppercase tracking-wider text-emeraldFit">MediaPipe Edge AI • 60 FPS</span>
+                </div>
+                <h2 id="ai-exercise-title" class="font-heading font-extrabold text-base mt-0.5">Squat (Gánh đùi)</h2>
+              </div>
+              <select id="ai-exercise-select" onchange="changeAiExercise(this.value)" class="bg-slate-800 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-700 focus:outline-none">
+                <option value="Squat (Gánh đùi)">Squat</option>
+                <option value="Push-up (Chống đẩy)">Push-up</option>
+                <option value="Forearm Plank">Plank</option>
+                <option value="Lunge (Chùng chân)">Lunge</option>
+              </select>
+            </div>
+
+            <!-- Simulated Live Camera Feed + Skeleton Overlay -->
+            <div class="relative w-full h-64 rounded-3xl bg-slate-900 border-2 border-slate-700 overflow-hidden flex items-center justify-center">
+              <!-- Grid Background -->
+              <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#10B981 1px, transparent 1px); background-size: 18px 18px;"></div>
+              
+              <!-- Scanning Laser Line -->
+              <div class="ai-scanline absolute top-3 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-emeraldFit to-transparent opacity-70"></div>
+
+              <!-- Angle Telemetry Badge -->
+              <div class="absolute top-3 left-3 bg-slate-950/80 backdrop-blur px-2.5 py-1.5 rounded-xl border border-slate-700 text-[10px] font-mono space-y-0.5">
+                <div>Góc gối: <span id="telemetry-knee" class="text-emeraldFit font-bold">92° (Chuẩn)</span></div>
+                <div>Góc lưng: <span id="telemetry-back" class="text-emeraldFit font-bold">168° (Thẳng)</span></div>
+              </div>
+
+              <!-- Accuracy Score -->
+              <div class="absolute top-3 right-3 bg-emeraldFit/20 backdrop-blur px-2.5 py-1.5 rounded-xl border border-emeraldFit/40 text-right">
+                <div class="text-[9px] text-emerald-200 uppercase">Độ chuẩn</div>
+                <div id="ai-accuracy" class="font-heading font-extrabold text-sm text-emeraldFit">96%</div>
+              </div>
+
+              <!-- Dynamic SVG Human Pose Skeleton -->
+              <svg id="pose-svg" width="180" height="210" viewBox="0 0 180 210" class="relative z-10 transition-all duration-300">
+                <!-- Head -->
+                <circle id="skel-head" cx="90" cy="32" r="14" stroke="#10B981" stroke-width="3" fill="rgba(16,185,129,0.15)" />
+                <!-- Spine & Shoulders -->
+                <line id="skel-neck" x1="90" y1="46" x2="90" y2="62" stroke="#10B981" stroke-width="3.5" stroke-linecap="round" />
+                <line id="skel-shoulders" x1="65" y1="62" x2="115" y2="62" stroke="#10B981" stroke-width="3.5" stroke-linecap="round" />
+                <line id="skel-spine" x1="90" y1="62" x2="90" y2="112" stroke="#10B981" stroke-width="4" stroke-linecap="round" />
+                <!-- Arms -->
+                <polyline id="skel-arm-l" points="65,62 48,88 62,108" fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                <polyline id="skel-arm-r" points="115,62 132,88 118,108" fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                <!-- Hips -->
+                <line id="skel-hips" x1="74" y1="112" x2="106" y2="112" stroke="#10B981" stroke-width="3.5" stroke-linecap="round" />
+                <!-- Legs -->
+                <polyline id="skel-leg-l" points="74,112 64,152 68,192" fill="none" stroke="#10B981" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+                <polyline id="skel-leg-r" points="106,112 116,152 112,192" fill="none" stroke="#10B981" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+                <!-- Keypoints (Joints) -->
+                <circle class="ai-joint" cx="65" cy="62" r="5" fill="#F97316" />
+                <circle class="ai-joint" cx="115" cy="62" r="5" fill="#F97316" />
+                <circle class="ai-joint" cx="90" cy="112" r="5" fill="#F97316" />
+                <circle class="ai-joint" cx="64" cy="152" r="5" fill="#F97316" />
+                <circle class="ai-joint" cx="116" cy="152" r="5" fill="#F97316" />
+              </svg>
+
+              <!-- Friendly Brand Voice AI Coach Feedback Bubble -->
+              <div id="ai-feedback-box" class="absolute bottom-3 left-3 right-3 bg-slate-950/90 border border-emeraldFit/50 rounded-2xl px-3 py-2 flex items-center gap-2.5 transition-all">
+                <div id="ai-feedback-icon" class="w-7 h-7 rounded-full bg-emeraldFit/20 text-emeraldFit flex items-center justify-center shrink-0">
+                  <i data-lucide="bot" class="w-4 h-4"></i>
+                </div>
+                <p id="ai-feedback-text" class="text-[11px] text-slate-100 leading-tight">
+                  Tư thế rất chuẩn! Giữ lưng thẳng và hạ hông sâu thêm chút nữa nhé.
+                </p>
+              </div>
+            </div>
+
+            <!-- Rep Counter & Earned Points -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-slate-800/90 rounded-2xl p-3 border border-slate-700 text-center">
+                <span class="text-[10px] text-slate-400 uppercase font-semibold">Số Rep hoàn thành</span>
+                <div class="font-heading font-extrabold text-2xl text-white mt-0.5">
+                  <span id="rep-count" class="text-emeraldFit">8</span> / 12
+                </div>
+              </div>
+              <div class="bg-slate-800/90 rounded-2xl p-3 border border-slate-700 text-center">
+                <span class="text-[10px] text-slate-400 uppercase font-semibold">Điểm buổi tập</span>
+                <div class="font-heading font-extrabold text-2xl text-orangeFit mt-0.5">
+                  +<span id="session-points">200</span> đ
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Simulation Triggers for Demo / Usability Test -->
+            <div class="bg-slate-800/60 rounded-2xl p-3 border border-slate-700/80 space-y-2">
+              <div class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider text-center">
+                Bảng điều khiển mô phỏng AI (Dành cho Demo & Test UX)
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="simulateGoodRep()" class="py-2.5 px-3 rounded-xl bg-emeraldFit hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition active:scale-95">
+                  <i data-lucide="check-circle" class="w-4 h-4"></i>
+                  <span>Rep chuẩn (+25đ)</span>
+                </button>
+                <button onclick="simulateBadPosture()" class="py-2.5 px-3 rounded-xl bg-orangeFit hover:bg-orange-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition active:scale-95">
+                  <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                  <span>Sai góc lưng</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- TAB 4: NUTRITION MACRO & GYM COMMUNITY                    -->
+          <!-- ========================================================= -->
+          <div id="tab-social" class="tab-pane hidden p-4 space-y-4">
+            <div>
+              <h1 class="font-heading font-extrabold text-lg text-navyFit">Dinh dưỡng & Cộng đồng</h1>
+              <p class="text-xs text-slate-500">Cá nhân hóa thực đơn Việt & đua top cùng hội viên Gym.</p>
+            </div>
+
+            <!-- Macro Tracker Card -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="font-heading font-bold text-sm text-navyFit flex items-center gap-1.5">
+                  <i data-lucide="utensils" class="w-4 h-4 text-emeraldFit"></i>
+                  <span>Mục tiêu Dinh dưỡng hôm nay</span>
+                </h2>
+                <span class="text-xs font-bold text-emeraldFit">1,450 / 2,100 kcal</span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100">
+                  <div class="text-[10px] text-slate-500 font-semibold">Protein (Đạm)</div>
+                  <div class="font-heading font-extrabold text-sm text-emeraldFit mt-0.5">112 / 140g</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-orange-50 border border-orange-100">
+                  <div class="text-[10px] text-slate-500 font-semibold">Carbs (Tinh bột)</div>
+                  <div class="font-heading font-extrabold text-sm text-orangeFit mt-0.5">165 / 220g</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-100">
+                  <div class="text-[10px] text-slate-500 font-semibold">Fat (Chất béo)</div>
+                  <div class="font-heading font-extrabold text-sm text-blue-600 mt-0.5">38 / 55g</div>
+                </div>
+              </div>
+
+              <!-- Meal Suggestion -->
+              <div class="p-3 rounded-xl bg-slateBg border border-slate-200/80 flex items-center justify-between">
+                <div>
+                  <span class="text-[10px] font-bold text-orangeFit uppercase">Gợi ý bữa tối sau tập</span>
+                  <h4 class="font-bold text-xs text-navyFit mt-0.5">Cơm gạo lứt ức gà áp chảo + Bông cải</h4>
+                  <p class="text-[11px] text-slate-500">520 kcal • 45g Protein • Bản địa hóa món Việt</p>
+                </div>
+                <button onclick="logMeal()" class="px-2.5 py-1.5 rounded-lg bg-emeraldFit text-white text-[11px] font-bold shrink-0">
+                  + Ghi nhận
+                </button>
+              </div>
+            </div>
+
+            <!-- Gym Leaderboard (Gamification) -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="font-heading font-bold text-sm text-navyFit flex items-center gap-1.5">
+                  <i data-lucide="trophy" class="w-4 h-4 text-orangeFit"></i>
+                  <span>BXH Kỷ Luật • FitGym Q.10</span>
+                </h2>
+                <span class="text-[11px] text-slate-400">Tuần 48</span>
+              </div>
+
+              <div class="space-y-2 text-xs">
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-amber-50/80 border border-amber-200">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-amber-400 text-white font-extrabold flex items-center justify-center text-[11px]">1</span>
+                    <div>
+                      <div class="font-bold text-navyFit">Trần Bảo Ngọc</div>
+                      <div class="text-[10px] text-slate-500">Chuỗi 14 ngày • AI 98%</div>
+                    </div>
+                  </div>
+                  <span class="font-bold text-orangeFit">2,480 đ</span>
+                </div>
+
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slateBg border border-slate-200">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-slate-400 text-white font-extrabold flex items-center justify-center text-[11px]">2</span>
+                    <div>
+                      <div class="font-bold text-navyFit">Lê Hoàng Nam</div>
+                      <div class="text-[10px] text-slate-500">Chuỗi 9 ngày • AI 94%</div>
+                    </div>
+                  </div>
+                  <span class="font-bold text-navyFit">1,820 đ</span>
+                </div>
+
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50 border-2 border-emeraldFit">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-emeraldFit text-white font-extrabold flex items-center justify-center text-[11px]">3</span>
+                    <div>
+                      <div class="font-bold text-navyFit">Minh Khôi (Bạn)</div>
+                      <div class="text-[10px] text-emerald-700 font-semibold">Chuỗi <span id="social-streak">6</span> ngày • AI 96%</div>
+                    </div>
+                  </div>
+                  <span class="font-bold text-emeraldFit"><span class="user-points-display">1,250</span> đ</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- TAB 5: REWARD HUB (B2B VOUCHER REDEMPTION)                -->
+          <!-- ========================================================= -->
+          <div id="tab-reward" class="tab-pane hidden p-4 space-y-4">
+            <!-- Wallet Header -->
+            <div class="bg-navyFit text-white rounded-3xl p-4 flex items-center justify-between shadow-md">
+              <div>
+                <span class="text-[11px] text-slate-300">Số dư ví thưởng của bạn</span>
+                <div class="font-heading font-extrabold text-2xl text-orangeFit mt-0.5 flex items-center gap-1.5">
+                  <i data-lucide="coins" class="w-6 h-6"></i>
+                  <span class="user-points-display">1,250</span>
+                  <span class="text-xs font-semibold text-white">FitPoints</span>
+                </div>
+              </div>
+              <button onclick="openMyVouchersModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="ticket" class="w-4 h-4 text-emeraldFit"></i>
+                <span>Túi quà (<span id="my-voucher-count">0</span>)</span>
+              </button>
+            </div>
+
+            <!-- Partner E-Voucher List -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="font-heading font-bold text-sm text-navyFit">Ưu đãi Đối tác Thực tế (B2B)</h2>
+                <span class="text-[11px] text-emeraldFit font-semibold">Đổi mã QR ngay</span>
+              </div>
+
+              <!-- Voucher 1 -->
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emeraldFit flex items-center justify-center shrink-0">
+                    <i data-lucide="salad" class="w-6 h-6"></i>
+                  </div>
+                  <div>
+                    <span class="text-[10px] font-bold text-emeraldFit uppercase">FreshBowl Healthy</span>
+                    <h3 class="font-bold text-xs text-navyFit">Giảm 30.000đ Combo Ức Gà</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Áp dụng tại cửa hàng & giao hàng</p>
+                  </div>
+                </div>
+                <button onclick="redeemVoucher('Giảm 30.000đ FreshBowl Healthy', 400)" class="px-3 py-2 rounded-xl bg-orangeFit hover:bg-orange-600 text-white font-bold text-xs shrink-0 transition">
+                  400 đ
+                </button>
+              </div>
+
+              <!-- Voucher 2 -->
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-2xl bg-orange-50 text-orangeFit flex items-center justify-center shrink-0">
+                    <i data-lucide="cup-soda" class="w-6 h-6"></i>
+                  </div>
+                  <div>
+                    <span class="text-[10px] font-bold text-orangeFit uppercase">WheyStore VN</span>
+                    <h3 class="font-bold text-xs text-navyFit">Giảm 15% Whey Isolate 2lbs</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Tặng kèm 1 bình lắc Shaker</p>
+                  </div>
+                </div>
+                <button onclick="redeemVoucher('Giảm 15% Whey Isolate + Shaker', 800)" class="px-3 py-2 rounded-xl bg-orangeFit hover:bg-orange-600 text-white font-bold text-xs shrink-0 transition">
+                  800 đ
+                </button>
+              </div>
+
+              <!-- Voucher 3 -->
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="dumbbell" class="w-6 h-6"></i>
+                  </div>
+                  <div>
+                    <span class="text-[10px] font-bold text-blue-600 uppercase">Coolmate Active</span>
+                    <h3 class="font-bold text-xs text-navyFit">Voucher 50.000đ Đồ tập Gym</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Đơn từ 299k dòng thể thao</p>
+                  </div>
+                </div>
+                <button onclick="redeemVoucher('Voucher 50.000đ Coolmate Active', 600)" class="px-3 py-2 rounded-xl bg-orangeFit hover:bg-orange-600 text-white font-bold text-xs shrink-0 transition">
+                  600 đ
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- BOTTOM NAVIGATION BAR (5 TABS - DESIGN SYSTEM) -->
+        <nav class="bg-white border-t border-slate-200 px-2 py-2 grid grid-cols-5 items-center text-[10px] font-semibold select-none z-20">
+          <button onclick="switchTab('tab-onboarding')" data-target="tab-onboarding" class="nav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-emeraldFit">
+            <i data-lucide="badge-check" class="w-5 h-5"></i>
+            <span>Kích hoạt</span>
+          </button>
+          <button onclick="switchTab('tab-home')" data-target="tab-home" class="nav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-slate-400 hover:text-navyFit">
+            <i data-lucide="home" class="w-5 h-5"></i>
+            <span>Lộ trình</span>
+          </button>
+          <button onclick="switchTab('tab-ai')" data-target="tab-ai" class="nav-btn flex flex-col items-center gap-1 -mt-5">
+            <div class="w-12 h-12 rounded-2xl bg-orangeFit text-white shadow-lg shadow-orange-500/30 flex items-center justify-center border-4 border-white">
+              <i data-lucide="scan-face" class="w-6 h-6"></i>
+            </div>
+            <span class="text-orangeFit font-bold">AI Pose</span>
+          </button>
+          <button onclick="switchTab('tab-social')" data-target="tab-social" class="nav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-slate-400 hover:text-navyFit">
+            <i data-lucide="utensils-crossed" class="w-5 h-5"></i>
+            <span>Dinh dưỡng</span>
+          </button>
+          <button onclick="switchTab('tab-reward')" data-target="tab-reward" class="nav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-slate-400 hover:text-navyFit">
+            <i data-lucide="gift" class="w-5 h-5"></i>
+            <span>Đổi quà</span>
+          </button>
+        </nav>
+
+        <!-- QR VOUCHER MODAL INSIDE PHONE SHELL -->
+        <div id="qr-modal" class="hidden absolute inset-0 bg-navyFit/80 backdrop-blur-sm z-40 flex items-center justify-center p-5">
+          <div class="bg-white rounded-3xl p-5 w-full text-center space-y-3 shadow-2xl">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emeraldFit text-xs font-bold">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>Đổi E-Voucher Thành Công!</span>
+            </div>
+            <h3 id="modal-voucher-title" class="font-heading font-extrabold text-base text-navyFit">Giảm 30.000đ FreshBowl</h3>
+            
+            <!-- Generated SVG QR Code -->
+            <div class="mx-auto w-40 h-40 p-3 rounded-2xl border-2 border-dashed border-emeraldFit bg-slateBg flex items-center justify-center">
+              <svg width="120" height="120" viewBox="0 0 120 120" fill="none">
+                <rect width="120" height="120" fill="white"/>
+                <rect x="10" y="10" width="30" height="30" stroke="#0F172A" stroke-width="6"/>
+                <rect x="18" y="18" width="14" height="14" fill="#10B981"/>
+                <rect x="80" y="10" width="30" height="30" stroke="#0F172A" stroke-width="6"/>
+                <rect x="88" y="18" width="14" height="14" fill="#10B981"/>
+                <rect x="10" y="80" width="30" height="30" stroke="#0F172A" stroke-width="6"/>
+                <rect x="18" y="88" width="14" height="14" fill="#10B981"/>
+                <rect x="52" y="14" width="12" height="12" fill="#0F172A"/>
+                <rect x="52" y="34" width="16" height="12" fill="#F97316"/>
+                <rect x="14" y="52" width="24" height="12" fill="#0F172A"/>
+                <rect x="48" y="52" width="24" height="24" rx="4" fill="#10B981"/>
+                <rect x="80" y="52" width="26" height="12" fill="#0F172A"/>
+                <rect x="52" y="84" width="14" height="22" fill="#0F172A"/>
+                <rect x="76" y="78" width="30" height="12" fill="#F97316"/>
+                <rect x="82" y="96" width="24" height="12" fill="#0F172A"/>
+              </svg>
+            </div>
+
+            <div class="bg-slateBg py-2 px-3 rounded-xl font-mono text-xs font-bold text-navyFit">
+              Mã: <span id="modal-voucher-code" class="text-orangeFit">FG-882910</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Đưa mã QR này cho nhân viên đối tác tại quầy hoặc nhập mã khi đặt hàng online.</p>
+            <button onclick="closeQrModal()" class="w-full py-2.5 rounded-xl bg-navyFit text-white font-bold text-xs">
+              Đóng & Tiếp tục tập
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: B2B PARTNER WEB PORTAL (GYM & VOUCHER MANAGEMENT)             -->
+  <!-- ===================================================================== -->
+  <main id="view-b2b" class="hidden flex-1 max-w-7xl mx-auto w-full px-4 py-6 space-y-6">
+    <!-- Portal Header Banner -->
+    <div class="bg-navyFit text-white rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emeraldFit/20 text-emeraldFit text-xs font-bold mb-2">
+          <i data-lucide="building-2" class="w-4 h-4"></i>
+          <span>FitGo Partner Portal • Mô hình B2B2C & B2B Reward</span>
+        </div>
+        <h1 class="font-heading font-extrabold text-2xl">Quản trị Đối tác Phòng Gym & E-Voucher</h1>
+        <p class="text-sm text-slate-300 mt-1">Theo dõi tỷ lệ giữ chân hội viên (Retention Rate), cấp mã B2B2C và đối soát hoa hồng voucher.</p>
+      </div>
+      <div class="flex items-center gap-3 bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700">
+        <div class="w-10 h-10 rounded-xl bg-emeraldFit text-white flex items-center justify-center font-heading font-extrabold">
+          FG
+        </div>
+        <div>
+          <div class="text-xs text-slate-400">Đối tác thí điểm MVP #01</div>
+          <div class="font-bold text-sm text-white">FitGym Fitness & Yoga Q.10</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-semibold">
+          <span>Hội viên kích hoạt B2B2C</span>
+          <i data-lucide="users" class="w-4 h-4 text-emeraldFit"></i>
+        </div>
+        <div id="b2b-active-users" class="font-heading font-extrabold text-2xl text-navyFit mt-2">428 / 500</div>
+        <div class="text-xs text-emeraldFit font-semibold mt-1">+14.2% so với tháng trước</div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-semibold">
+          <span>Tỷ lệ duy trì (Retention)</span>
+          <i data-lucide="trending-up" class="w-4 h-4 text-emeraldFit"></i>
+        </div>
+        <div class="font-heading font-extrabold text-2xl text-navyFit mt-2">78.5%</div>
+        <div class="text-xs text-slate-500 mt-1">Tăng +23% nhờ AI Coach & Streak</div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-semibold">
+          <span>Lượt đổi E-Voucher B2B</span>
+          <i data-lucide="ticket-check" class="w-4 h-4 text-orangeFit"></i>
+        </div>
+        <div id="b2b-voucher-redeems" class="font-heading font-extrabold text-2xl text-navyFit mt-2">1,142</div>
+        <div class="text-xs text-orangeFit font-semibold mt-1">Đồng bộ thời gian thực từ App</div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-semibold">
+          <span>Doanh thu hoa hồng B2B</span>
+          <i data-lucide="wallet" class="w-4 h-4 text-emeraldFit"></i>
+        </div>
+        <div class="font-heading font-extrabold text-2xl text-navyFit mt-2">18.450.000đ</div>
+        <div class="text-xs text-slate-500 mt-1">Gói Gym + Affiliate Voucher</div>
+      </div>
+    </div>
+
+    <!-- Two Columns: B2B2C Code Generator & Live Voucher Redemption Log -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Left: Generate B2B2C Activation Codes for Gym Members -->
+      <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emeraldFit flex items-center justify-center">
+            <i data-lucide="key-round" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="font-heading font-bold text-base text-navyFit">Cấp mã Kích hoạt B2B2C</h2>
+            <p class="text-xs text-slate-500">Tạo mã gói Premium cho hội viên mới đăng ký tại phòng gym</p>
+          </div>
+        </div>
+
+        <div class="space-y-3 pt-2">
+          <div>
+            <label class="block text-xs font-semibold text-navyFit mb-1">Tên gói hợp tác phòng gym</label>
+            <select id="b2b-plan-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-slateBg">
+              <option value="Gói Hội Viên 3 Tháng (FitGo Premium)">Gói Hội Viên 3 Tháng (FitGo Premium)</option>
+              <option value="Gói Hội Viên 12 Tháng (VIP AI Coach)">Gói Hội Viên 12 Tháng (VIP AI Coach)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navyFit mb-1">Tên hội viên / Ghi chú</label>
+            <input id="b2b-member-name" type="text" placeholder="VD: Nguyễn Văn A - Thẻ #109" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <button onclick="generateB2BCode()" class="w-full py-3 rounded-xl bg-emeraldFit hover:bg-emerald-600 text-white font-heading font-bold text-xs shadow transition">
+            + Tạo mã kích hoạt B2B2C mới
+          </button>
+        </div>
+
+        <!-- Generated Codes List -->
+        <div class="pt-3 border-t border-slate-100 space-y-2">
+          <div class="text-xs font-bold text-slate-400 uppercase">Mã đang hoạt động gần đây</div>
+          <div id="b2b-code-list" class="space-y-2 text-xs">
+            <div class="p-3 rounded-xl bg-slateBg border border-slate-200 flex items-center justify-between">
+              <div>
+                <span class="font-mono font-bold text-orangeFit">FITGOGYM26</span>
+                <p class="text-[11px] text-slate-500">Mã dùng chung đợt Khai trương MVP</p>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[10px]">Active</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Live B2B Voucher Redemption Tracking Table -->
+      <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-orange-50 text-orangeFit flex items-center justify-center">
+              <i data-lucide="receipt" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="font-heading font-bold text-base text-navyFit">Đối soát E-Voucher Thời gian thực</h2>
+              <p class="text-xs text-slate-500">Dữ liệu tự động cập nhật khi hội viên đổi quà trên Mobile App</p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emeraldFit text-xs font-bold">Live Sync</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-400 uppercase text-[10px]">
+                <th class="py-2.5 px-3">Mã E-Voucher</th>
+                <th class="py-2.5 px-3">Hội viên</th>
+                <th class="py-2.5 px-3">Ưu đãi đối tác</th>
+                <th class="py-2.5 px-3">Điểm trừ</th>
+                <th class="py-2.5 px-3">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="b2b-redemption-table" class="divide-y divide-slate-100">
+              <tr>
+                <td class="py-3 px-3 font-mono font-bold text-navyFit">FG-774120</td>
+                <td class="py-3 px-3 font-medium">Trần Bảo Ngọc</td>
+                <td class="py-3 px-3">Giảm 15% Whey Isolate + Shaker</td>
+                <td class="py-3 px-3 font-bold text-orangeFit">-800 đ</td>
+                <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">Đã xác thực</span></td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-mono font-bold text-navyFit">FG-659012</td>
+                <td class="py-3 px-3 font-medium">Lê Hoàng Nam</td>
+                <td class="py-3 px-3">Giảm 30.000đ FreshBowl Healthy</td>
+                <td class="py-3 px-3 font-bold text-orangeFit">-400 đ</td>
+                <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">Đã xác thực</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- JAVASCRIPT INTERACTION LOGIC -->
+  <script>
+    // Application State
+    const state = {
+      platform: 'mobile',
+      isWireframe: false,
+      isPremium: false,
+      points: 1250,
+      reps: 8,
+      sessionPoints: 200,
+      streak: 6,
+      vouchers: [],
+      b2bActiveUsers: 428,
+      b2bVoucherRedeems: 1142,
+      validGymCodes: ['FITGOGYM26', 'FITGO2026', 'BACHKHOA']
+    };
+
+    // Initialize Lucide Icons on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      updatePointsUI();
+    });
+
+    // Toast Notification Helper (Replaces alert)
+    function showToast(title, message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderColor = type === 'warning' ? 'border-orangeFit' : 'border-emeraldFit';
+      const iconColor = type === 'warning' ? 'text-orangeFit' : 'text-emeraldFit';
+      const iconName = type === 'warning' ? 'alert-circle' : 'check-circle-2';
+
+      toast.className = `pointer-events-auto bg-navyFit text-white px-4 py-3 rounded-2xl shadow-xl border-l-4 ${borderColor} flex items-start gap-3 transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `
+        <i data-lucide="${iconName}" class="w-5 h-5 ${iconColor} shrink-0 mt-0.5"></i>
+        <div>
+          <div class="font-heading font-bold text-xs">${title}</div>
+          <div class="text-[11px] text-slate-300 mt-0.5">${message}</div>
+        </div>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Switch between Mobile App and B2B Web Portal
+    function switchPlatform(platform) {
+      state.platform = platform;
+      const mobileView = document.getElementById('view-mobile');
+      const b2bView = document.getElementById('view-b2b');
+      const btnMobile = document.getElementById('btn-mode-mobile');
+      const btnB2b = document.getElementById('btn-mode-b2b');
+
+      if (platform === 'mobile') {
+        mobileView.classList.remove('hidden');
+        b2bView.classList.add('hidden');
+        btnMobile.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emeraldFit text-white shadow';
+        btnB2b.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
+      } else {
+        mobileView.classList.add('hidden');
+        b2bView.classList.remove('hidden');
+        btnB2b.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emeraldFit text-white shadow';
+        btnMobile.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
+      }
+    }
+
+    // Toggle High-Fi UI vs Low-Fi Wireframe Mode
+    function toggleFidelity() {
+      state.isWireframe = !state.isWireframe;
+      document.body.classList.toggle('wireframe-mode', state.isWireframe);
+      const label = document.getElementById('fidelity-label');
+      label.textContent = state.isWireframe ? 'Chế độ: Low-Fi Wireframe' : 'Chế độ: High-Fi UI';
+      showToast(
+        state.isWireframe ? 'Đã bật Low-Fi Wireframe' : 'Đã bật High-Fi UI',
+        state.isWireframe
+          ? 'Hiển thị khung xương bố cục phục vụ báo cáo thiết kế Chương 3.'
+          : 'Hiển thị đầy đủ màu sắc Design System & nhận diện FitGo.'
+      );
+    }
+
+    // Switch Mobile App Bottom Tabs
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-pane').forEach((el) => el.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+
+      // Update status bar theme for Dark AI Camera Tab
+      const statusBar = document.getElementById('phone-statusbar');
+      if (tabId === 'tab-ai' && !state.isWireframe) {
+        statusBar.classList.remove('bg-slateBg', 'text-navyFit');
+        statusBar.classList.add('bg-navyFit', 'text-white');
+      } else {
+        statusBar.classList.remove('bg-navyFit', 'text-white');
+        statusBar.classList.add('bg-slateBg', 'text-navyFit');
+      }
+
+      // Highlight active bottom nav icon
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        if (btn.dataset.target === 'tab-ai') return;
+        if (btn.dataset.target === tabId) {
+          btn.classList.remove('text-slate-400');
+          btn.classList.add('text-emeraldFit');
+        } else {
+          btn.classList.remove('text-emeraldFit');
+          btn.classList.add('text-slate-400');
+        }
+      });
+
+      document.getElementById('phone-screen').scrollTop = 0;
+    }
+
+    // Tab 1: Onboarding & B2B2C Activation
+    function fillSampleCode() {
+      document.getElementById('gym-code-input').value = 'FITGOGYM26';
+    }
+
+    function activateGymCode() {
+      const code = document.getElementById('gym-code-input').value.trim().toUpperCase();
+      if (!code) {
+        showToast('Chưa nhập mã', 'Vui lòng nhập mã đối tác phòng gym hoặc bấm mã mẫu FITGOGYM26.', 'warning');
+        return;
+      }
+      if (state.validGymCodes.includes(code)) {
+        unlockPremiumState(`Premium B2B2C (FitGym Q.10)`, `Mã ${code} hợp lệ! Bạn được tài trợ 100% gói AI Coach & x2 điểm thưởng.`);
+        state.b2bActiveUsers += 1;
+        document.getElementById('b2b-active-users').textContent = `${state.b2bActiveUsers} / 500`;
+      } else {
+        showToast('Mã không hợp lệ', 'Mã phòng gym không tồn tại. Hãy thử mã FITGOGYM26.', 'warning');
+      }
+    }
+
+    function simulateQrScan() {
+      document.getElementById('gym-code-input').value = 'FITGOGYM26';
+      activateGymCode();
+    }
+
+    function upgradeB2C() {
+      unlockPremiumState('FitGo Premium (B2C 79k/tháng)', 'Đã kích hoạt gói dùng thử 7 ngày. Mở khóa không giới hạn bài tập AI!');
+    }
+
+    function unlockPremiumState(title, desc) {
+      state.isPremium = true;
+      document.getElementById('membership-title').textContent = title;
+      const badge = document.getElementById('membership-badge');
+      badge.textContent = '★ PREMIUM ĐÃ MỞ KHÓA';
+      badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emeraldFit';
+      document.getElementById('membership-desc').textContent = desc;
+      document.getElementById('home-tier-badge').textContent = '★ PREMIUM';
+      showToast('Kích hoạt thành công!', title);
+    }
+
+    // Tab 2 -> Tab 3 Shortcut
+    function startSpecificExercise(name) {
+      document.getElementById('ai-exercise-title').textContent = name;
+      document.getElementById('ai-exercise-select').value = name;
+      switchTab('tab-ai');
+    }
+
+    function changeAiExercise(name) {
+      document.getElementById('ai-exercise-title').textContent = name;
+      state.reps = 0;
+      document.getElementById('rep-count').textContent = state.reps;
+      showToast('Đã đổi bài tập', `AI Pose sẵn sàng theo dõi động tác ${name}.`);
+    }
+
+    // Tab 3: AI Pose Simulation
+    function simulateGoodRep() {
+      const bonus = state.isPremium ? 50 : 25;
+      state.reps = state.reps >= 12 ? 1 : state.reps + 1;
+      state.sessionPoints += bonus;
+      state.points += bonus;
+
+      // Update Telemetry & Green Skeleton
+      document.getElementById('rep-count').textContent = state.reps;
+      document.getElementById('session-points').textContent = state.sessionPoints;
+      document.getElementById('telemetry-knee').textContent = '90° (Chuẩn)';
+      document.getElementById('telemetry-knee').className = 'text-emeraldFit font-bold';
+      document.getElementById('telemetry-back').textContent = '172° (Thẳng)';
+      document.getElementById('telemetry-back').className = 'text-emeraldFit font-bold';
+      document.getElementById('ai-accuracy').textContent = '98%';
+      document.getElementById('ai-accuracy').className = 'font-heading font-extrabold text-sm text-emeraldFit';
+
+      // Set Skeleton Color to Emerald Green
+      setSkeletonColor('#10B981');
+
+      // Friendly Coach Feedback
+      const feedbackBox = document.getElementById('ai-feedback-box');
+      feedbackBox.className = 'absolute bottom-3 left-3 right-3 bg-slate-950/90 border border-emeraldFit/60 rounded-2xl px-3 py-2 flex items-center gap-2.5 transition-all';
+      document.getElementById('ai-feedback-text').textContent =
+        state.reps === 12
+          ? `Xuất sắc! Hoàn thành đủ 12/12 Reps (+${bonus} FitPoints). Chuỗi kỷ luật tăng lên 7 ngày!`
+          : `Tuyệt vời! Rep #${state.reps} chuẩn xác (+${bonus} FitPoints). Tiếp tục giữ nhịp nhé!`;
+
+      if (state.reps === 12) {
+        state.streak = 7;
+        document.getElementById('streak-days').textContent = '7';
+        document.getElementById('social-streak').textContent = '7';
+        const dot = document.getElementById('today-streak-dot');
+        dot.className = 'py-1.5 rounded-lg bg-emeraldFit text-white font-bold';
+        dot.textContent = 'CN ✓';
+      }
+
+      updatePointsUI();
+    }
+
+    function simulateBadPosture() {
+      document.getElementById('telemetry-back').textContent = '134° (Hơi gù)';
+      document.getElementById('telemetry-back').className = 'text-orangeFit font-bold';
+      document.getElementById('ai-accuracy').textContent = '64%';
+      document.getElementById('ai-accuracy').className = 'font-heading font-extrabold text-sm text-orangeFit';
+
+      // Highlight Spine in Energetic Orange
+      document.getElementById('skel-spine').setAttribute('stroke', '#F97316');
+
+      const feedbackBox = document.getElementById('ai-feedback-box');
+      feedbackBox.className = 'absolute bottom-3 left-3 right-3 bg-slate-950/95 border border-orangeFit rounded-2xl px-3 py-2 flex items-center gap-2.5 transition-all';
+      document.getElementById('ai-feedback-text').textContent =
+        'Nhắc nhẹ: Lưng hơi đổ về trước rồi! Mở ngực, siết bụng và giữ thẳng lưng nhé.';
+
+      showToast('AI Nhắc chỉnh tư thế', 'Góc lưng lệch 34° – Điều chỉnh để tránh đau thắt lưng.', 'warning');
+    }
+
+    function setSkeletonColor(color) {
+      ['skel-head', 'skel-neck', 'skel-shoulders', 'skel-spine', 'skel-arm-l', 'skel-arm-r', 'skel-hips', 'skel-leg-l', 'skel-leg-r'].forEach((id) => {
+        document.getElementById(id).setAttribute('stroke', color);
+      });
+    }
+
+    // Tab 4: Nutrition Log
+    function logMeal() {
+      state.points += 15;
+      updatePointsUI();
+      showToast('Đã ghi nhận bữa ăn (+15đ)', 'Bổ sung 45g Protein vào nhật ký dinh dưỡng hôm nay.');
+    }
+
+    // Tab 5: Reward Hub Redemption (Syncs with B2B Portal Table)
+    function redeemVoucher(title, cost) {
+      if (state.points < cost) {
+        showToast('Chưa đủ FitPoints', `Bạn cần thêm ${cost - state.points} điểm nữa. Hãy tập thêm với AI Pose nhé!`, 'warning');
+        return;
+      }
+      state.points -= cost;
+      const randomCode = 'FG-' + Math.floor(100000 + Math.random() * 900000);
+      state.vouchers.push({ title, code: randomCode });
+
+      document.getElementById('my-voucher-count').textContent = state.vouchers.length;
+      document.getElementById('modal-voucher-title').textContent = title;
+      document.getElementById('modal-voucher-code').textContent = randomCode;
+      document.getElementById('qr-modal').classList.remove('hidden');
+
+      // Sync to B2B Portal Table
+      state.b2bVoucherRedeems += 1;
+      document.getElementById('b2b-voucher-redeems').textContent = state.b2bVoucherRedeems.toLocaleString('vi-VN');
+      const tbody = document.getElementById('b2b-redemption-table');
+      const row = document.createElement('tr');
+      row.className = 'bg-emerald-50/50';
+      row.innerHTML = `
+        <td class="py-3 px-3 font-mono font-bold text-navyFit">${randomCode}</td>
+        <td class="py-3 px-3 font-medium">Minh Khôi (Live Demo)</td>
+        <td class="py-3 px-3">${title}</td>
+        <td class="py-3 px-3 font-bold text-orangeFit">-${cost} đ</td>
+        <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">Vừa phát hành</span></td>
+      `;
+      tbody.prepend(row);
+
+      updatePointsUI();
+    }
+
+    function openMyVouchersModal() {
+      if (state.vouchers.length === 0) {
+        showToast('Túi quà trống', 'Hãy chọn một ưu đãi bên dưới để đổi e-voucher bằng FitPoints.', 'warning');
+        return;
+      }
+      const latest = state.vouchers[state.vouchers.length - 1];
+      document.getElementById('modal-voucher-title').textContent = latest.title;
+      document.getElementById('modal-voucher-code').textContent = latest.code;
+      document.getElementById('qr-modal').classList.remove('hidden');
+    }
+
+    function closeQrModal() {
+      document.getElementById('qr-modal').classList.add('hidden');
+    }
+
+    function updatePointsUI() {
+      const formatted = state.points.toLocaleString('vi-VN');
+      document.getElementById('header-points').textContent = `${formatted} FitPoints`;
+      document.querySelectorAll('.user-points-display').forEach((el) => {
+        el.textContent = formatted;
+      });
+      const pct = Math.min(100, Math.round((state.points / 1500) * 100));
+      document.getElementById('points-progress-bar').style.width = `${pct}%`;
+    }
+
+    // B2B Portal: Generate New Gym Code
+    function generateB2BCode() {
+      const member = document.getElementById('b2b-member-name').value.trim() || 'Hội viên mới tại quầy';
+      const newCode = 'FG' + Math.floor(1000 + Math.random() * 9000);
+      state.validGymCodes.push(newCode);
+
+      const list = document.getElementById('b2b-code-list');
+      const item = document.createElement('div');
+      item.className = 'p-3 rounded-xl bg-emerald-50/60 border border-emeraldFit/40 flex items-center justify-between';
+      item.innerHTML = `
+        <div>
+          <span class="font-mono font-bold text-orangeFit">${newCode}</span>
+          <p class="text-[11px] text-slate-600">${member}</p>
+        </div>
+        <span class="px-2 py-0.5 rounded bg-emeraldFit text-white font-bold text-[10px]">Sẵn sàng</span>
+      `;
+      list.prepend(item);
+      document.getElementById('b2b-member-name').value = '';
+      showToast('Đã tạo mã B2B2C mới', `Mã ${newCode} đã sẵn sàng nhập trên Mobile App!`);
+    }
+  </script>
+</body>
+</html>

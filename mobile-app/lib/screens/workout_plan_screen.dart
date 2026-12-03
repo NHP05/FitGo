@@ -1,0 +1,564 @@
+import 'package:material_ui/material_ui.dart';
+import '../data/seed_data.dart';
+import '../services/fitgo_state_store.dart';
+import '../theme/fitgo_theme.dart';
+
+class WorkoutPlanScreen extends StatelessWidget {
+  const WorkoutPlanScreen({
+    super.key,
+    required this.store,
+    required this.onStartAiPose,
+    required this.onOpenRewards,
+  });
+
+  final FitGoStateStore store;
+  final VoidCallback onStartAiPose;
+  final VoidCallback onOpenRewards;
+
+  void _openQuickProfileSheet(BuildContext context) {
+    String goal = store.profile.goal;
+    String level = store.profile.experienceLevel;
+    int sessions = store.profile.sessionsPerWeek;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            18,
+            18,
+            18 + MediaQuery.viewInsetsOf(ctx).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Thiết lập Hồ sơ Tập luyện (T1b)',
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  color: FitGoColors.navyFit,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Giúp FitGo điều chỉnh lộ trình mẫu theo khuyến nghị ACSM. Bạn có thể bỏ qua để xem lịch mẫu ngay.',
+                style: TextStyle(fontSize: 12, color: FitGoColors.slateMuted),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Mục tiêu chính',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                children: [
+                  'Giảm mỡ & Tăng cơ bền vững',
+                  'Tăng sức bền Tim mạch',
+                  'Làm quen máy tập cho Tân thủ',
+                ]
+                    .map(
+                      (item) => ChoiceChip(
+                        label: Text(item, style: const TextStyle(fontSize: 11)),
+                        selected: goal == item,
+                        onSelected: (_) => setModalState(() => goal = item),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Kinh nghiệm tập gym',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                children: [
+                  'Người mới tập (0–3 tháng)',
+                  'Trung cấp (3–12 tháng)',
+                ]
+                    .map(
+                      (item) => ChoiceChip(
+                        label: Text(item, style: const TextStyle(fontSize: 11)),
+                        selected: level == item,
+                        onSelected: (_) => setModalState(() => level = item),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Số buổi / tuần',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                  ),
+                  DropdownButton<int>(
+                    value: sessions,
+                    items: const [
+                      DropdownMenuItem(value: 2, child: Text('2 buổi/tuần')),
+                      DropdownMenuItem(value: 3, child: Text('3 buổi/tuần')),
+                      DropdownMenuItem(value: 4, child: Text('4 buổi/tuần')),
+                      DropdownMenuItem(value: 5, child: Text('5 buổi/tuần')),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) {
+                        setModalState(() => sessions = val);
+                      }
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: const Text('Thiết lập sau'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        store.updateProfile(
+                          goal: goal,
+                          experienceLevel: level,
+                          sessionsPerWeek: sessions,
+                        );
+                        Navigator.of(ctx).pop();
+                      },
+                      child: const Text('Lưu lộ trình'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final milestoneProgress = (store.fitPoints / 1500).clamp(0.0, 1.0);
+    const days = ['T2 ✓', 'T3 ✓', 'T4 ✓', 'T5 ✓', 'T6 ✓', 'T7 ✓', 'CN'];
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // Top Header + FitPoints Pill
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Chào ${store.profile.fullName}, cùng giữ kỷ luật nhé!',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: FitGoColors.slateMuted,
+                    ),
+                  ),
+                  const Text(
+                    'Hôm nay tập gì nào?',
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 18,
+                      color: FitGoColors.navyFit,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: onOpenRewards,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: FitGoColors.orangeSoft,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: FitGoColors.orangeFit.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.stars_rounded,
+                      size: 16,
+                      color: FitGoColors.orangeFit,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${store.fitPoints} FitPoints',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: FitGoColors.orangeFit,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // T1b: Sample label + Quick Profile Trigger
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: FitGoColors.slateBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: FitGoColors.emeraldSoft,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text(
+                  'Lịch mẫu tân thủ',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: FitGoColors.emeraldDark,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${store.profile.sessionsPerWeek} buổi/tuần • ${store.profile.goal}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: FitGoColors.slateText,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => _openQuickProfileSheet(context),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 28),
+                ),
+                child: Text(
+                  store.profile.profileCompleted ? 'Chỉnh hồ sơ' : 'Hồ sơ nhanh',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: FitGoColors.orangeFit,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Daily Streak Card
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: FitGoColors.navyFit,
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: FitGoColors.orangeFit.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.local_fire_department,
+                          color: FitGoColors.orangeFit,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${store.streakDays} Ngày Kỷ Luật',
+                            style: const TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const Text(
+                            'Hoàn thành hôm nay nhận thêm +100 FitPoints',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFFCBD5E1),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E293B),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      store.membership.isPremium ? '★ PREMIUM' : 'FREEMIUM',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: FitGoColors.emeraldFit,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: List.generate(days.length, (i) {
+                  final isToday = i == 6;
+                  return Expanded(
+                    child: Container(
+                      margin: EdgeInsets.only(right: i == 6 ? 0 : 4),
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      decoration: BoxDecoration(
+                        color: isToday
+                            ? const Color(0xFF1E293B)
+                            : FitGoColors.emeraldFit,
+                        borderRadius: BorderRadius.circular(8),
+                        border: isToday
+                            ? Border.all(color: FitGoColors.orangeFit)
+                            : null,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        days[i],
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color:
+                              isToday ? FitGoColors.orangeFit : Colors.white,
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Mốc đổi WheyStore 15%',
+                    style: TextStyle(fontSize: 11, color: Color(0xFFCBD5E1)),
+                  ),
+                  Text(
+                    '${store.fitPoints} / 1.500 FitPoints',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: FitGoColors.emeraldFit,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: milestoneProgress,
+                  minHeight: 7,
+                  backgroundColor: const Color(0xFF1E293B),
+                  color: FitGoColors.emeraldFit,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // T1b: Prominent CTA "Xem bài hôm nay"
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [FitGoColors.emeraldFit, Color(0xFF0D9488)],
+            ),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'LỘ TRÌNH TÂN THỦ • BUỔI 12',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white70,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Toàn thân (Squat, Push-up, Plank)',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      '~25 phút • Hỗ trợ đếm Rep AI Pose',
+                      style: TextStyle(fontSize: 11, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                onPressed: onStartAiPose,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: FitGoColors.orangeFit,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                ),
+                icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                label: const Text('Xem bài hôm nay'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        const Text(
+          'Danh sách bài tập hôm nay (Hỗ trợ AI)',
+          style: TextStyle(
+            fontFamily: 'Montserrat',
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+            color: FitGoColors.navyFit,
+          ),
+        ),
+        const SizedBox(height: 8),
+
+        ...FitGoSeedData.exercises.map(
+          (ex) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () {
+                store.selectExercise(ex);
+                onStartAiPose();
+              },
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: FitGoColors.slateBorder),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: FitGoColors.emeraldSoft,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        ex.orderLabel,
+                        style: const TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontWeight: FontWeight.w800,
+                          color: FitGoColors.emeraldDark,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            ex.name,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              color: FitGoColors.navyFit,
+                            ),
+                          ),
+                          Text(
+                            '${ex.prescription} • ${ex.targetMuscles}',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: FitGoColors.slateMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: const BoxDecoration(
+                        color: FitGoColors.orangeSoft,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.videocam_outlined,
+                        size: 18,
+                        color: FitGoColors.orangeFit,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

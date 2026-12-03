@@ -1,0 +1,49 @@
+flowchart TB
+    subgraph L1["1. PRESENTATION LAYER — Giao diện Đa nền tảng"]
+        direction LR
+        MOB["Flutter Mobile App<br/>(iOS / Android / Flutter Web :3001)<br/>5 Tabs: Kích hoạt • Lộ trình • AI Pose • Dinh dưỡng • Đổi quà"]
+        WEB["Next.js B2B Partner Portal<br/>(TypeScript + Tailwind :3000)<br/>KPI • Cấp mã B2B2C (T5) • Đối soát E-Voucher"]
+    end
+
+    subgraph L2["2. ON-DEVICE EDGE AI LAYER — Xử lý 100% trên thiết bị (Privacy Boundary)"]
+        direction LR
+        CAM["Camera Feed<br/>(Không rời thiết bị)"] --> MP["MediaPipe / ML Kit Pose<br/>(33 Keypoints • Apache-2.0)"] --> ENG["Angle & Rep Engine<br/>(<50ms • Brand Voice Feedback)"]
+    end
+
+    subgraph L3["3. EDGE / DELIVERY LAYER — Phân phối & Cổng API"]
+        direction LR
+        CDN["Vercel / Cloudflare CDN<br/>(Web Portal & Flutter Web Static)"]
+        GW["API Gateway / HTTPS TLS 1.3<br/>(CORS • Rate Limit • Routing /api/v1)"]
+    end
+
+    subgraph L4["4. APPLICATION LAYER — NestJS RESTful API + Swagger (:4000)"]
+        direction LR
+        M1["Auth & Profile"]
+        M2["B2B2C Code Engine"]
+        M3["Workout & AI Telemetry"]
+        M4["ACSM Plan & Nutrition"]
+        M5["FitPoints Ledger & Anti-Fraud"]
+        M6["Reward Hub & Redemption"]
+    end
+
+    subgraph L5["5. DATA & 3RD-PARTY LAYER — Lưu trữ & Tích hợp ngoài"]
+        direction LR
+        PG[("PostgreSQL 16<br/>(Prisma ORM • Core Data)")]
+        RD[("Redis 7<br/>(Streak • Leaderboard • Rate-Limit)")]
+        OBJ["Object Storage + CDN<br/>(Video hướng dẫn chuẩn)"]
+        PAY["Payment Gateways<br/>(Google Play / Apple IAP / MoMo)"]
+        PART["Partner E-Voucher API<br/>(Phúc Long, WheyStore, Coolmate...)"]
+    end
+
+    MOB -->|"Camera Stream cục bộ"| CAM
+    ENG -.->|"Chỉ gửi JSON Telemetry:<br/>{exercise, reps, accuracy, posture_errors, duration_sec}"| GW
+    MOB -->|"REST / HTTPS"| GW
+    WEB -->|"HTTPS"| CDN
+    WEB -->|"REST / HTTPS"| GW
+    CDN --> GW
+    GW --> M1 & M2 & M3 & M4 & M5 & M6
+    M1 & M2 & M3 & M4 & M5 & M6 --> PG
+    M3 & M5 --> RD
+    M4 -.-> OBJ
+    M2 -.-> PAY
+    M6 -.-> PART

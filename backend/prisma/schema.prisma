@@ -1,0 +1,12 @@
+// FitGo (CO3027) — Prisma Schema Placeholder (CV08)
+// Planned CV09 Entities:
+//   User, GymPartner, MembershipCode, WorkoutSession, AiLog, Wallet, Voucher, Redemption
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
