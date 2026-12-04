@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../services/fitgo_state_store.dart';
 import '../theme/fitgo_theme.dart';
+import '../widgets/auth_modal.dart';
 import 'activation_screen.dart';
 import 'ai_pose_screen.dart';
 import 'nutrition_social_screen.dart';
@@ -23,6 +24,34 @@ class _MainShellState extends State<MainShell> {
     setState(() {
       _currentIndex = index;
     });
+  }
+
+  Future<void> _handleResetDemo() async {
+    final res = await widget.store.resetDemoRemote();
+    if (!mounted) return;
+    _switchTab(0);
+    if (res.success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Đã đặt lại dữ liệu Demo trên PostgreSQL (1.250 FitPoints, FITGOGYM26 sẵn sàng).',
+          ),
+          backgroundColor: FitGoColors.emeraldFit,
+          duration: Duration(seconds: 3),
+        ),
+      );
+    } else {
+      widget.store.resetDemo();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            res.errorMessage ?? 'Đã khôi phục dữ liệu cục bộ (Chế độ Dự phòng).',
+          ),
+          backgroundColor: FitGoColors.orangeFit,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
   }
 
   @override
@@ -55,9 +84,19 @@ class _MainShellState extends State<MainShell> {
               : FitGoColors.slateBg,
           body: SafeArea(
             bottom: false,
-            child: IndexedStack(
-              index: _currentIndex,
-              children: screens,
+            child: Column(
+              children: [
+                if (isWideDesktop)
+                  _PhoneStatusBar(isDark: _currentIndex == 2),
+                if (!widget.store.apiHealth.online && _currentIndex != 2)
+                  _OfflineBanner(store: widget.store),
+                Expanded(
+                  child: IndexedStack(
+                    index: _currentIndex,
+                    children: screens,
+                  ),
+                ),
+              ],
             ),
           ),
           bottomNavigationBar: _FitGoBottomNav(
@@ -80,6 +119,7 @@ class _MainShellState extends State<MainShell> {
                   store: widget.store,
                   currentIndex: _currentIndex,
                   onSelectTab: _switchTab,
+                  onResetDemo: _handleResetDemo,
                 ),
                 Expanded(
                   child: Center(
@@ -115,16 +155,68 @@ class _MainShellState extends State<MainShell> {
   }
 }
 
+class _OfflineBanner extends StatelessWidget {
+  const _OfflineBanner({required this.store});
+
+  final FitGoStateStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: FitGoColors.orangeSoft,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.cloud_off_outlined,
+            size: 16,
+            color: FitGoColors.orangeFit,
+          ),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'Backend Offline — Chế độ Dự phòng',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: FitGoColors.navyFit,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => store.refreshHealth(),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 26),
+            ),
+            child: const Text(
+              'Thử kết nối lại',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: FitGoColors.orangeFit,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DesktopDemoTopBar extends StatelessWidget {
   const _DesktopDemoTopBar({
     required this.store,
     required this.currentIndex,
     required this.onSelectTab,
+    required this.onResetDemo,
   });
 
   final FitGoStateStore store;
   final int currentIndex;
   final ValueChanged<int> onSelectTab;
+  final VoidCallback onResetDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -164,49 +256,54 @@ class _DesktopDemoTopBar extends StatelessWidget {
               ),
             ],
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: health.online
-                        ? FitGoColors.emeraldFit
-                        : FitGoColors.orangeFit,
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => store.refreshHealth(),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E293B),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: health.online
+                          ? FitGoColors.emeraldFit
+                          : FitGoColors.orangeFit,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: health.online
+                              ? FitGoColors.emeraldFit
+                              : FitGoColors.orangeFit,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        health.online
+                            ? 'API :4000 Kết nối'
+                            : 'Backend Offline — Dự phòng',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: health.online
-                            ? FitGoColors.emeraldFit
-                            : FitGoColors.orangeFit,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      health.online
-                          ? 'API :4000 Connected'
-                          : 'API Offline (Demo Mode)',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
               ),
-              const SizedBox(width: 8),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -220,21 +317,38 @@ class _DesktopDemoTopBar extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: FitGoColors.orangeFit,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
               OutlinedButton.icon(
-                onPressed: () {
-                  store.resetDemo();
-                  onSelectTab(0);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Đã đặt lại dữ liệu Demo FitGo.'),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                },
+                onPressed: () => showFitGoAuthDialog(context, store),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFF475569)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: const Size(0, 30),
+                ),
+                icon: Icon(
+                  store.isAuthenticated
+                      ? Icons.verified_user
+                      : Icons.login_rounded,
+                  size: 14,
+                  color: FitGoColors.emeraldFit,
+                ),
+                label: Text(
+                  store.isAuthenticated
+                      ? store.profile.fullName
+                      : 'Đăng nhập',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: store.isResettingDemo ? null : onResetDemo,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,
                   side: const BorderSide(color: Color(0xFF475569)),
@@ -243,9 +357,12 @@ class _DesktopDemoTopBar extends StatelessWidget {
                   minimumSize: const Size(0, 30),
                 ),
                 icon: const Icon(Icons.restart_alt, size: 15),
-                label: const Text(
-                  'Reset Demo',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                label: Text(
+                  store.isResettingDemo ? 'Đang đặt lại…' : 'Reset Demo',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -280,13 +397,13 @@ class _FitGoBottomNav extends StatelessWidget {
         child: Row(
           children: [
             _NavItem(
-              icon: Icons.verified_user_outlined,
+              icon: Icons.verified_outlined,
               label: 'Kích hoạt',
               selected: currentIndex == 0,
               onTap: () => onTap(0),
             ),
             _NavItem(
-              icon: Icons.calendar_today_outlined,
+              icon: Icons.home_outlined,
               label: 'Lộ trình',
               selected: currentIndex == 1,
               onTap: () => onTap(1),
@@ -298,30 +415,46 @@ class _FitGoBottomNav extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 44,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: currentIndex == 2
-                            ? FitGoColors.emeraldFit
-                            : FitGoColors.orangeFit,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.center_focus_strong,
-                        color: Colors.white,
-                        size: 20,
+                    Transform.translate(
+                      offset: const Offset(0, -10),
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: currentIndex == 2
+                              ? FitGoColors.emeraldFit
+                              : FitGoColors.orangeFit,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.white, width: 3.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: (currentIndex == 2
+                                      ? FitGoColors.emeraldFit
+                                      : FitGoColors.orangeFit)
+                                  .withValues(alpha: 0.35),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.center_focus_strong,
+                          color: Colors.white,
+                          size: 22,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'AI Pose',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: currentIndex == 2
-                            ? FitGoColors.emeraldFit
-                            : FitGoColors.orangeFit,
+                    Transform.translate(
+                      offset: const Offset(0, -6),
+                      child: Text(
+                        'AI Pose',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: currentIndex == 2
+                              ? FitGoColors.emeraldFit
+                              : FitGoColors.orangeFit,
+                        ),
                       ),
                     ),
                   ],
@@ -329,7 +462,7 @@ class _FitGoBottomNav extends StatelessWidget {
               ),
             ),
             _NavItem(
-              icon: Icons.restaurant_menu_outlined,
+              icon: Icons.restaurant_outlined,
               label: 'Dinh dưỡng',
               selected: currentIndex == 3,
               onTap: () => onTap(3),
@@ -342,6 +475,65 @@ class _FitGoBottomNav extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PhoneStatusBar extends StatelessWidget {
+  const _PhoneStatusBar({required this.isDark});
+
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = isDark ? Colors.white : FitGoColors.navyFit;
+    return Container(
+      color: isDark ? FitGoColors.navyFit : FitGoColors.slateBg,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            '09:41',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: fg,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          Container(
+            width: 92,
+            height: 20,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF020617) : FitGoColors.navyFit,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            alignment: Alignment.centerRight,
+            child: Container(
+              width: 7,
+              height: 7,
+              decoration: const BoxDecoration(
+                color: FitGoColors.emeraldFit,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.wifi, size: 14, color: fg),
+              const SizedBox(width: 5),
+              const Icon(
+                Icons.battery_charging_full,
+                size: 16,
+                color: FitGoColors.emeraldFit,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

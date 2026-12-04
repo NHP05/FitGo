@@ -1,7 +1,7 @@
 # FitGo (CO3027) — *"Tập có kỷ luật – Nhận quà mỗi ngày"*
 
 > **Đồ án môn Thương mại Điện tử (CO3027 — Nhóm G4, ĐH Bách Khoa TP.HCM)**  
-> Trạng thái hiện tại: **Hoàn thành Giai đoạn CV10** (AI Pose Estimation thời gian thực với MediaPipe 33 Landmarks Offline-Ready trên Flutter Web, Engine Sinh cơ học Thuần Dart cho 4 bài tập `SQUAT`/`PUSHUP`/`PLANK`/`LUNGE`, đồng bộ Telemetry CV09 & Daily Cap `500 FitPoints/ngày`).
+> Trạng thái hiện tại: **Hoàn thành Toàn bộ Chương 4 (CV08 → CV11 — Sẵn sàng Live Demo 05/12/2026)**: Kết nối End-to-End 3 tầng (`Flutter Mobile Web :3001` ↔ `Next.js Partner Portal :3000` ↔ `NestJS :4000` + PostgreSQL 16 + Redis 7), tích hợp Edge AI MediaPipe 33 Landmarks Offline-Ready & xác thực đầy đủ qua Chrome CDP (`E2E-1` → `E2E-8`).
 
 ---
 
@@ -20,9 +20,12 @@ FitGo/
 │   ├── HANDOFF_CV09_TO_CV10_CV11.md
 │   ├── CV10_AI_POSE_SPEC.md
 │   ├── HANDOFF_CV10_TO_CV11.md
+│   ├── CV11_DIFFERENTIAL_REVIEW.md
+│   ├── HANDOFF_CV11_DEMO_READY.md
 │   └── diagrams/
 │       ├── system-architecture.mmd / .svg
 │       └── erd.mmd / .svg
+├── Baocao.md                # Báo cáo tổng hợp kỹ thuật & vận hành FitGo (CV08 -> CV11)
 ├── docker-compose.yml       # PostgreSQL 16 (:5432) + Redis 7 (:6379)
 ├── .env.example             # Mẫu biến môi trường chuẩn
 ├── backend/                 # NestJS + TypeScript + Prisma + Swagger (:4000)
@@ -102,4 +105,12 @@ flutter run -d chrome --web-port=3001
 | **CV08** | Chốt Tech Stack, Sơ đồ Kiến trúc 5 lớp, Docker, Backend/Web/Mobile Skeletons | ✅ **Hoàn thành** |
 | **CV09** | Thiết kế ERD Prisma 11 bảng (3NF), Migration, Seed, 7 nhóm NestJS RESTful APIs, Swagger, Postman & 14 E2E Tests | ✅ **Hoàn thành** |
 | **CV10** | Tích hợp MediaPipe Pose Landmarker (33 điểm khớp) Offline-Ready trên Flutter Web (`SQUAT`, `PUSHUP`, `PLANK`, `LUNGE`) & đồng bộ telemetry CV09 | ✅ **Hoàn thành** |
-| **CV11** | Kết nối End-to-End Mobile App & Web Portal vào NestJS Backend | 🔜 Tiếp theo |
+| **CV11** | Kết nối End-to-End Mobile App & Web Portal vào NestJS Backend, đồng bộ UI Figma, kiểm chứng `E2E-1` → `E2E-8` & tài liệu Live Demo | ✅ **Hoàn thành** |
+
+---
+
+## 6. Tài liệu Bàn giao & Kịch bản Live Demo 05/12/2026
+
+- Xem hướng dẫn pre-flight, bảng kiểm chứng `E2E-1` → `E2E-8` và kịch bản trình diễn chi tiết 15 phút tại [`docs_tech/HANDOFF_CV11_DEMO_READY.md`](docs_tech/HANDOFF_CV11_DEMO_READY.md).
+- Xem đánh giá bảo mật & chất lượng tích hợp tại [`docs_tech/CV11_DIFFERENTIAL_REVIEW.md`](docs_tech/CV11_DIFFERENTIAL_REVIEW.md).
+- Xem báo cáo kỹ thuật tổng hợp tại [`Baocao.md`](Baocao.md).

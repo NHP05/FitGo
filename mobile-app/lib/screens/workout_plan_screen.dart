@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import '../data/seed_data.dart';
 import '../services/fitgo_state_store.dart';
 import '../theme/fitgo_theme.dart';
 
@@ -20,6 +19,20 @@ class WorkoutPlanScreen extends StatelessWidget {
     String level = store.profile.experienceLevel;
     int sessions = store.profile.sessionsPerWeek;
 
+    final goalOptions = <String>{
+      'Giảm mỡ & Tăng cơ bền vững',
+      'Tăng sức bền Tim mạch',
+      'Làm quen máy tập cho Tân thủ',
+      goal,
+    }.toList();
+
+    final levelOptions = <String>{
+      'Người mới tập (0–3 tháng)',
+      'Trung cấp (3–12 tháng)',
+      'Nâng cao (12+ tháng)',
+      level,
+    }.toList();
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -27,125 +40,148 @@ class WorkoutPlanScreen extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            18,
-            18,
-            18,
-            18 + MediaQuery.viewInsetsOf(ctx).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Thiết lập Hồ sơ Tập luyện',
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                  color: FitGoColors.navyFit,
-                ),
+        builder: (ctx, setModalState) => ListenableBuilder(
+          listenable: store,
+          builder: (ctx, _) {
+            final saving = store.isSavingProfile;
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                18,
+                18,
+                18,
+                18 + MediaQuery.viewInsetsOf(ctx).bottom,
               ),
-              const SizedBox(height: 4),
-              const Text(
-                'Giúp FitGo điều chỉnh lộ trình mẫu theo khuyến nghị ACSM. Bạn có thể bỏ qua để xem lịch mẫu ngay.',
-                style: TextStyle(fontSize: 12, color: FitGoColors.slateMuted),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Mục tiêu chính',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                children: [
-                  'Giảm mỡ & Tăng cơ bền vững',
-                  'Tăng sức bền Tim mạch',
-                  'Làm quen máy tập cho Tân thủ',
-                ]
-                    .map(
-                      (item) => ChoiceChip(
-                        label: Text(item, style: const TextStyle(fontSize: 11)),
-                        selected: goal == item,
-                        onSelected: (_) => setModalState(() => goal = item),
-                      ),
-                    )
-                    .toList(),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'Kinh nghiệm tập gym',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                children: [
-                  'Người mới tập (0–3 tháng)',
-                  'Trung cấp (3–12 tháng)',
-                ]
-                    .map(
-                      (item) => ChoiceChip(
-                        label: Text(item, style: const TextStyle(fontSize: 11)),
-                        selected: level == item,
-                        onSelected: (_) => setModalState(() => level = item),
-                      ),
-                    )
-                    .toList(),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Số buổi / tuần',
+                    'Thiết lập Hồ sơ Tập luyện',
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: FitGoColors.navyFit,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Giúp FitGo điều chỉnh lộ trình theo khuyến nghị ACSM. Bạn có thể bỏ qua để xem lịch mẫu ngay.',
+                    style: TextStyle(fontSize: 12, color: FitGoColors.slateMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Mục tiêu chính',
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
                   ),
-                  DropdownButton<int>(
-                    value: sessions,
-                    items: const [
-                      DropdownMenuItem(value: 2, child: Text('2 buổi/tuần')),
-                      DropdownMenuItem(value: 3, child: Text('3 buổi/tuần')),
-                      DropdownMenuItem(value: 4, child: Text('4 buổi/tuần')),
-                      DropdownMenuItem(value: 5, child: Text('5 buổi/tuần')),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: goalOptions
+                        .map(
+                          (item) => ChoiceChip(
+                            label: Text(item, style: const TextStyle(fontSize: 11)),
+                            selected: goal == item,
+                            onSelected: saving
+                                ? null
+                                : (_) => setModalState(() => goal = item),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Kinh nghiệm tập gym',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: levelOptions
+                        .map(
+                          (item) => ChoiceChip(
+                            label: Text(item, style: const TextStyle(fontSize: 11)),
+                            selected: level == item,
+                            onSelected: saving
+                                ? null
+                                : (_) => setModalState(() => level = item),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Số buổi / tuần',
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                      ),
+                      DropdownButton<int>(
+                        value: sessions.clamp(2, 5),
+                        items: const [
+                          DropdownMenuItem(value: 2, child: Text('2 buổi/tuần')),
+                          DropdownMenuItem(value: 3, child: Text('3 buổi/tuần')),
+                          DropdownMenuItem(value: 4, child: Text('4 buổi/tuần')),
+                          DropdownMenuItem(value: 5, child: Text('5 buổi/tuần')),
+                        ],
+                        onChanged: saving
+                            ? null
+                            : (val) {
+                                if (val != null) {
+                                  setModalState(() => sessions = val);
+                                }
+                              },
+                      ),
                     ],
-                    onChanged: (val) {
-                      if (val != null) {
-                        setModalState(() => sessions = val);
-                      }
-                    },
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+                          child: const Text('Thiết lập sau'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: saving
+                              ? null
+                              : () async {
+                                  final res = await store.updateProfileRemote(
+                                    goal: goal,
+                                    experienceLevel: level,
+                                    sessionsPerWeek: sessions,
+                                  );
+                                  if (!ctx.mounted) return;
+                                  Navigator.of(ctx).pop();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        res.success
+                                            ? 'Đã lưu hồ sơ & chuyển sang Lộ trình cá nhân hóa!'
+                                            : (res.errorMessage ??
+                                                'Không thể lưu hồ sơ.'),
+                                      ),
+                                      backgroundColor: res.success
+                                          ? FitGoColors.emeraldFit
+                                          : FitGoColors.orangeFit,
+                                    ),
+                                  );
+                                },
+                          child: Text(saving ? 'Đang lưu…' : 'Lưu lộ trình'),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: const Text('Thiết lập sau'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        store.updateProfile(
-                          goal: goal,
-                          experienceLevel: level,
-                          sessionsPerWeek: sessions,
-                        );
-                        Navigator.of(ctx).pop();
-                      },
-                      child: const Text('Lưu lộ trình'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -153,7 +189,8 @@ class WorkoutPlanScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final milestoneProgress = (store.fitPoints / 1500).clamp(0.0, 1.0);
+    final dailyProgress =
+        store.dailyCap > 0 ? (store.dailyEarnedPoints / store.dailyCap).clamp(0.0, 1.0) : 0.0;
     const days = ['T2 ✓', 'T3 ✓', 'T4 ✓', 'T5 ✓', 'T6 ✓', 'T7 ✓', 'CN'];
 
     return ListView(
@@ -168,7 +205,7 @@ class WorkoutPlanScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Chào ${store.profile.fullName}, cùng giữ kỷ luật nhé!',
+                    'Chào buổi tập, ${store.profile.fullName} 👋',
                     style: const TextStyle(
                       fontSize: 12,
                       color: FitGoColors.slateMuted,
@@ -214,6 +251,7 @@ class WorkoutPlanScreen extends StatelessWidget {
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         color: FitGoColors.orangeFit,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -224,7 +262,7 @@ class WorkoutPlanScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Sample label + Quick Profile Trigger
+        // Sample vs Personalized Plan Badge + Quick Profile Trigger
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -238,15 +276,21 @@ class WorkoutPlanScreen extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: FitGoColors.emeraldSoft,
+                  color: store.isSamplePlan
+                      ? FitGoColors.emeraldSoft
+                      : FitGoColors.orangeSoft,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
-                  'Lịch mẫu tân thủ',
+                child: Text(
+                  store.isSamplePlan
+                      ? 'Lịch mẫu tân thủ'
+                      : 'Lịch cá nhân hóa',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: FitGoColors.emeraldDark,
+                    color: store.isSamplePlan
+                        ? FitGoColors.emeraldDark
+                        : FitGoColors.orangeFit,
                   ),
                 ),
               ),
@@ -269,7 +313,7 @@ class WorkoutPlanScreen extends StatelessWidget {
                   minimumSize: const Size(0, 28),
                 ),
                 child: Text(
-                  store.profile.profileCompleted ? 'Chỉnh hồ sơ' : 'Hồ sơ nhanh',
+                  store.isSamplePlan ? 'Hồ sơ nhanh' : 'Chỉnh hồ sơ',
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -282,7 +326,7 @@ class WorkoutPlanScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Daily Streak Card
+        // Daily Streak & Daily Cap Card
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -322,7 +366,7 @@ class WorkoutPlanScreen extends StatelessWidget {
                             ),
                           ),
                           const Text(
-                            'Hoàn thành hôm nay nhận thêm +100 FitPoints',
+                            'Hoàn thành bài tập AI Pose để tích FitPoints mỗi ngày',
                             style: TextStyle(
                               fontSize: 11,
                               color: Color(0xFFCBD5E1),
@@ -354,27 +398,29 @@ class WorkoutPlanScreen extends StatelessWidget {
               Row(
                 children: List.generate(days.length, (i) {
                   final isToday = i == 6;
+                  final todayDone = isToday && store.dailyEarnedPoints > 0;
                   return Expanded(
                     child: Container(
                       margin: EdgeInsets.only(right: i == 6 ? 0 : 4),
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       decoration: BoxDecoration(
-                        color: isToday
+                        color: isToday && !todayDone
                             ? const Color(0xFF1E293B)
                             : FitGoColors.emeraldFit,
                         borderRadius: BorderRadius.circular(8),
-                        border: isToday
+                        border: isToday && !todayDone
                             ? Border.all(color: FitGoColors.orangeFit)
                             : null,
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        days[i],
+                        todayDone ? 'CN ✓' : days[i],
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color:
-                              isToday ? FitGoColors.orangeFit : Colors.white,
+                          color: isToday && !todayDone
+                              ? FitGoColors.orangeFit
+                              : Colors.white,
                         ),
                       ),
                     ),
@@ -386,15 +432,16 @@ class WorkoutPlanScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
-                    'Mốc đổi WheyStore 15%',
+                    'Điểm tập luyện hôm nay (Daily Cap)',
                     style: TextStyle(fontSize: 11, color: Color(0xFFCBD5E1)),
                   ),
                   Text(
-                    '${store.fitPoints} / 1.500 FitPoints',
+                    '${store.dailyEarnedPoints} / ${store.dailyCap} FitPoints',
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: FitGoColors.emeraldFit,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -403,7 +450,7 @@ class WorkoutPlanScreen extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: LinearProgressIndicator(
-                  value: milestoneProgress,
+                  value: dailyProgress,
                   minHeight: 7,
                   backgroundColor: const Color(0xFF1E293B),
                   color: FitGoColors.emeraldFit,
@@ -422,25 +469,44 @@ class WorkoutPlanScreen extends StatelessWidget {
               colors: [FitGoColors.emeraldFit, Color(0xFF0D9488)],
             ),
             borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: FitGoColors.emeraldFit.withValues(alpha: 0.25),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'LỘ TRÌNH TÂN THỦ • BUỔI 12',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white70,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        store.isSamplePlan
+                            ? 'AI COACH • LỊCH MẪU TÂN THỦ'
+                            : 'AI COACH • LỘ TRÌNH CÁ NHÂN HÓA',
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Text(
-                      'Toàn thân (Squat, Push-up, Plank)',
-                      style: TextStyle(
+                      store.todayPlanTitle,
+                      style: const TextStyle(
                         fontFamily: 'Montserrat',
                         fontWeight: FontWeight.w800,
                         fontSize: 13.5,
@@ -448,8 +514,8 @@ class WorkoutPlanScreen extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '~25 phút • Hỗ trợ đếm Rep AI Pose',
-                      style: TextStyle(fontSize: 11, color: Colors.white),
+                      '${store.exercises.length} bài tập • Hỗ trợ đếm Rep AI Pose',
+                      style: const TextStyle(fontSize: 11, color: Colors.white),
                     ),
                   ],
                 ),
@@ -481,7 +547,7 @@ class WorkoutPlanScreen extends StatelessWidget {
         ),
         const SizedBox(height: 8),
 
-        ...FitGoSeedData.exercises.map(
+        ...store.exercises.map(
           (ex) => Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: InkWell(
@@ -495,6 +561,13 @@ class WorkoutPlanScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x080F172A),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                   border: Border.all(color: FitGoColors.slateBorder),
                 ),
                 child: Row(
@@ -521,14 +594,42 @@ class WorkoutPlanScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            ex.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                              color: FitGoColors.navyFit,
-                            ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  ex.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                    color: FitGoColors.navyFit,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: FitGoColors.emeraldSoft,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'AI Pose',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: FitGoColors.emeraldDark,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 2),
                           Text(
                             '${ex.prescription} • ${ex.targetMuscles}',
                             style: const TextStyle(
@@ -547,8 +648,8 @@ class WorkoutPlanScreen extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
-                        Icons.videocam_outlined,
-                        size: 18,
+                        Icons.play_arrow_rounded,
+                        size: 20,
                         color: FitGoColors.orangeFit,
                       ),
                     ),
