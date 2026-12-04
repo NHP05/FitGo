@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -64,7 +65,12 @@ class FitGoScrollBehavior extends MaterialScrollBehavior {
 }
 
 class FitGoTheme {
-  static ThemeData build() {
+  static ThemeData build() => lightTheme;
+
+  static final ThemeData lightTheme = _buildLightTheme();
+  static final ThemeData wireframeTheme = _buildWireframeTheme();
+
+  static ThemeData _buildLightTheme() {
     const baseScheme = ColorScheme.light(
       primary: FitGoColors.emeraldFit,
       secondary: FitGoColors.orangeFit,
@@ -170,6 +176,192 @@ class FitGoTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(
             color: FitGoColors.slateInputBorder,
+            width: 1,
+          ),
+        ),
+      ),
+    );
+  }
+
+  static ThemeData _buildWireframeTheme() {
+    const wireInk = Color(0xFF0F172A);
+    const wireMuted = Color(0xFF334155);
+    const wireSurface = Color(0xFFF1F5F9);
+    const wireBorder = Color(0xFF64748B);
+    const monoFont = kIsWeb ? 'Roboto Mono' : 'Courier New';
+    const fallbackFonts = ['Courier New', 'monospace'];
+
+    const wireScheme = ColorScheme.light(
+      primary: wireInk,
+      secondary: wireMuted,
+      surface: Colors.white,
+      onPrimary: Colors.white,
+      onSecondary: wireInk,
+      onSurface: wireInk,
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: wireScheme,
+      scaffoldBackgroundColor: FitGoColors.slateBg,
+      fontFamily: monoFont,
+      fontFamilyFallback: fallbackFonts,
+      textTheme: const TextTheme(
+        headlineSmall: TextStyle(
+          fontFamily: monoFont,
+          fontFamilyFallback: fallbackFonts,
+          fontWeight: FontWeight.w800,
+          color: wireInk,
+        ),
+        titleLarge: TextStyle(
+          fontFamily: monoFont,
+          fontFamilyFallback: fallbackFonts,
+          fontWeight: FontWeight.w700,
+          color: wireInk,
+        ),
+        titleMedium: TextStyle(
+          fontFamily: monoFont,
+          fontFamilyFallback: fallbackFonts,
+          fontWeight: FontWeight.w700,
+          color: wireInk,
+        ),
+        bodyLarge: TextStyle(
+          fontFamily: monoFont,
+          fontFamilyFallback: fallbackFonts,
+          fontSize: 13.5,
+          height: 1.4,
+          color: wireInk,
+        ),
+        bodyMedium: TextStyle(
+          fontFamily: monoFont,
+          fontFamilyFallback: fallbackFonts,
+          fontSize: 12.5,
+          height: 1.4,
+          color: wireInk,
+        ),
+        bodySmall: TextStyle(
+          fontFamily: monoFont,
+          fontFamilyFallback: fallbackFonts,
+          fontSize: 11,
+          height: 1.4,
+          color: wireMuted,
+        ),
+        labelLarge: TextStyle(
+          fontFamily: monoFont,
+          fontFamilyFallback: fallbackFonts,
+          fontWeight: FontWeight.w700,
+          color: wireInk,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFFCBD5E1)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: wireBorder, width: 1.5),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          side: BorderSide(color: wireBorder, width: 1.5),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: wireSurface,
+          foregroundColor: wireInk,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          side: const BorderSide(color: wireBorder, width: 1.5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: monoFont,
+            fontFamilyFallback: fallbackFonts,
+            fontWeight: FontWeight.w700,
+            fontSize: 11.5,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: wireInk,
+          side: const BorderSide(color: wireBorder, width: 1.3),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: monoFont,
+            fontFamilyFallback: fallbackFonts,
+            fontWeight: FontWeight.w700,
+            fontSize: 11,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: wireInk,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: wireSurface,
+        selectedColor: const Color(0xFFE2E8F0),
+        labelStyle: const TextStyle(
+          fontFamily: monoFont,
+          fontFamilyFallback: fallbackFonts,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: wireInk,
+        ),
+        side: const BorderSide(color: wireBorder),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+            color: wireBorder,
+            width: 1,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+            color: wireInk,
+            width: 1.5,
+          ),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+            color: wireBorder,
             width: 1,
           ),
         ),

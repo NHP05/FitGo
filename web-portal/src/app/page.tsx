@@ -78,6 +78,7 @@ export default function PartnerPortalPage() {
   const [isCreatingCode, setIsCreatingCode] = useState<boolean>(false);
   const [isResetting, setIsResetting] = useState<boolean>(false);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
+  const [isWireframe, setIsWireframe] = useState<boolean>(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
@@ -173,6 +174,26 @@ export default function PartnerPortalPage() {
     },
     [probeHealth, pushToast],
   );
+
+  // Sync ?mode=lowfi query parameter on mount
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'lowfi') {
+      setIsWireframe(true);
+    }
+  }, []);
+
+  // Apply wireframe-mode class onto document body & html
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.classList.toggle('wireframe-mode', isWireframe);
+    document.body.classList.toggle('wireframe-mode', isWireframe);
+    return () => {
+      document.documentElement.classList.remove('wireframe-mode');
+      document.body.classList.remove('wireframe-mode');
+    };
+  }, [isWireframe]);
 
   // Restore stored session & probe backend on initial mount
   useEffect(() => {
@@ -317,16 +338,34 @@ export default function PartnerPortalPage() {
     }
   };
 
+  const handleToggleWireframe = () => {
+    const next = !isWireframe;
+    setIsWireframe(next);
+    pushToast(
+      next ? 'Đã bật Low-Fi Wireframe' : 'Đã bật High-Fi UI',
+      next
+        ? 'Đã bật Low-Fi Wireframe — Hiển thị khung xương bố cục phục vụ đối chiếu thiết kế Chương 3.'
+        : 'Đã bật High-Fi UI — Hiển thị đầy đủ màu sắc Design System & nhận diện FitGo.',
+      next ? 'info' : 'success',
+    );
+  };
+
+  const effectiveMobileUrl = isWireframe
+    ? `${MOBILE_DEMO_URL}${MOBILE_DEMO_URL.includes('?') ? '&' : '?'}mode=lowfi`
+    : MOBILE_DEMO_URL;
+
   if (!session) {
     return (
       <>
         <PartnerLoginView
           apiHealth={apiHealth}
           isSubmitting={isLoggingIn}
+          isWireframe={isWireframe}
           errorMessage={authError}
           onSubmitLogin={handleLogin}
           onQuickDemoLogin={handleQuickDemoLogin}
           onRefreshHealth={() => void probeHealth()}
+          onToggleWireframe={handleToggleWireframe}
         />
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       </>
@@ -342,12 +381,14 @@ export default function PartnerPortalPage() {
         isRefreshing={isRefreshing}
         isResetting={isResetting}
         autoRefresh={autoRefresh}
+        isWireframe={isWireframe}
         lastSyncedAt={lastSyncedAt}
         onToggleAutoRefresh={() => setAutoRefresh((prev) => !prev)}
+        onToggleWireframe={handleToggleWireframe}
         onRefreshNow={() => void syncPortalData(session)}
         onResetDemo={() => void handleResetDemo()}
         onLogout={handleLogout}
-        mobileDemoUrl={MOBILE_DEMO_URL}
+        mobileDemoUrl={effectiveMobileUrl}
       />
 
       <main

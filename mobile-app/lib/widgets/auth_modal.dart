@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../services/fitgo_state_store.dart';
 import '../theme/fitgo_theme.dart';
+import 'wireframe_primitives.dart';
 
 Future<void> showFitGoAuthDialog(
   BuildContext context,
@@ -67,9 +68,9 @@ class _AuthDialogContentState extends State<_AuthDialogContent> {
       }
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Chào mừng ${widget.store.profile.fullName} gia nhập FitGo!'),
-          backgroundColor: FitGoColors.emeraldFit,
+        WireframeStyle(widget.store.isWireframeMode).snackBar(
+          'Chào mừng ${widget.store.profile.fullName} gia nhập FitGo!',
+          highFiBg: FitGoColors.emeraldFit,
         ),
       );
     } else {
@@ -81,9 +82,9 @@ class _AuthDialogContentState extends State<_AuthDialogContent> {
       }
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Đã đăng nhập: ${widget.store.profile.fullName}'),
-          backgroundColor: FitGoColors.emeraldFit,
+        WireframeStyle(widget.store.isWireframeMode).snackBar(
+          'Đã đăng nhập: ${widget.store.profile.fullName}',
+          highFiBg: FitGoColors.emeraldFit,
         ),
       );
     }
@@ -102,9 +103,9 @@ class _AuthDialogContentState extends State<_AuthDialogContent> {
     }
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Đã đăng nhập nhanh Hội viên Demo (member@fitgo.vn).'),
-        backgroundColor: FitGoColors.emeraldFit,
+      WireframeStyle(widget.store.isWireframeMode).snackBar(
+        'Đã đăng nhập nhanh Hội viên Demo (member@fitgo.vn).',
+        highFiBg: FitGoColors.emeraldFit,
       ),
     );
   }
@@ -115,20 +116,27 @@ class _AuthDialogContentState extends State<_AuthDialogContent> {
       listenable: widget.store,
       builder: (context, _) {
         final busy = widget.store.isAuthBusy;
+        final wf = WireframeStyle(widget.store.isWireframeMode);
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: wf.enabled
+                ? const BorderSide(color: WireframeColors.dashedBorder, width: 1.5)
+                : BorderSide.none,
+          ),
           title: Row(
             children: [
-              const Icon(Icons.person_outline, color: FitGoColors.emeraldFit),
+              Icon(Icons.person_outline, color: wf.accent(FitGoColors.emeraldFit)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   _isRegisterMode ? 'Đăng ký Hội viên Mới' : 'Tài khoản Hội viên FitGo',
-                  style: const TextStyle(
-                    fontFamily: 'Montserrat',
+                  style: TextStyle(
+                    fontFamily: wf.headingFont,
+                    fontFamilyFallback: wf.fallback,
                     fontWeight: FontWeight.w800,
-                    fontSize: 15.5,
-                    color: FitGoColors.navyFit,
+                    fontSize: 15,
+                    color: wf.ink(FitGoColors.navyFit),
                   ),
                 ),
               ),
@@ -140,9 +148,11 @@ class _AuthDialogContentState extends State<_AuthDialogContent> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (widget.store.isAuthenticated) ...[
-                  Container(
+                  WireframeDashedBox(
+                    enabled: wf.enabled,
+                    borderRadius: 12,
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
+                    highFiDecoration: BoxDecoration(
                       color: FitGoColors.emeraldSoft,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
@@ -157,17 +167,17 @@ class _AuthDialogContentState extends State<_AuthDialogContent> {
                             children: [
                               Text(
                                 widget.store.profile.fullName,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12.5,
-                                  color: FitGoColors.navyFit,
+                                  color: wf.ink(FitGoColors.navyFit),
                                 ),
                               ),
                               Text(
-                                '${widget.store.profile.email} • ${widget.store.fitPoints} FitPoints',
-                                style: const TextStyle(
+                                '${widget.store.profile.email} • ${formatPoints(widget.store.fitPoints)} FitPoints',
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: FitGoColors.emeraldDark,
+                                  color: wf.muted(FitGoColors.emeraldDark),
                                 ),
                               ),
                             ],
@@ -180,11 +190,11 @@ class _AuthDialogContentState extends State<_AuthDialogContent> {
                                   widget.store.logout();
                                   Navigator.of(context).pop();
                                 },
-                          child: const Text(
+                          child: Text(
                             'Đăng xuất',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: FitGoColors.orangeFit,
+                              color: wf.ink(FitGoColors.orangeFit),
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -300,10 +310,10 @@ class _AuthDialogContentState extends State<_AuthDialogContent> {
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: busy ? null : _quickDemoLogin,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.flash_on,
                       size: 16,
-                      color: FitGoColors.orangeFit,
+                      color: wf.accent(FitGoColors.orangeFit),
                     ),
                     label: const Text(
                       'Đăng nhập nhanh Hội viên Demo',

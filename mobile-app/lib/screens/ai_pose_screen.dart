@@ -7,6 +7,7 @@ import '../ai/workout_session_tracker.dart';
 import '../models/fitgo_models.dart';
 import '../services/fitgo_state_store.dart';
 import '../theme/fitgo_theme.dart';
+import '../widgets/wireframe_primitives.dart';
 
 class AiPoseScreen extends StatefulWidget {
   const AiPoseScreen({
@@ -249,11 +250,9 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
     }
     final capMsg = widget.store.simulateGoodRep();
     if (capMsg != null && mounted) {
+      final wf = WireframeStyle(widget.store.isWireframeMode);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(capMsg),
-          backgroundColor: FitGoColors.orangeFit,
-        ),
+        wf.snackBar(capMsg, highFiBg: FitGoColors.orangeFit),
       );
     }
   }
@@ -303,36 +302,49 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
 
   Future<void> _showWorkoutSummaryDialog(WorkoutSubmissionResult result) async {
     final ex = widget.store.selectedExercise;
-    final unitText = ex.isHoldExercise ? '${result.repCount} giây chuẩn' : '${result.repCount} rep';
+    final unitText =
+        ex.isHoldExercise ? '${result.repCount} giây chuẩn' : '${result.repCount} rep';
+    final wf = WireframeStyle(widget.store.isWireframeMode);
 
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: FitGoColors.navySurface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: wf.enabled ? Colors.white : FitGoColors.navySurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: wf.enabled
+              ? const BorderSide(color: WireframeColors.dashedBorder, width: 1.5)
+              : BorderSide.none,
+        ),
         title: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: FitGoColors.emeraldFit.withValues(alpha: 0.2),
+                color: wf.enabled
+                    ? WireframeColors.surface
+                    : FitGoColors.emeraldFit.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(12),
+                border: wf.enabled
+                    ? Border.all(color: WireframeColors.dashedBorder)
+                    : null,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.emoji_events_rounded,
-                color: FitGoColors.emeraldFit,
+                color: wf.accent(FitGoColors.emeraldFit),
                 size: 22,
               ),
             ),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Text(
                 'Tổng kết buổi tập AI Pose',
                 style: TextStyle(
-                  fontFamily: 'Montserrat',
+                  fontFamily: wf.headingFont,
+                  fontFamilyFallback: wf.fallback,
                   fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                  color: Colors.white,
+                  fontSize: 15.5,
+                  color: wf.ink(Colors.white),
                 ),
               ),
             ),
@@ -343,10 +355,12 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: double.infinity,
+              WireframeDashedBox(
+                enabled: wf.enabled,
+                borderRadius: 14,
+                strokeWidth: 1.5,
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
+                highFiDecoration: BoxDecoration(
                   color: FitGoColors.navyFit,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: FitGoColors.emeraldFit),
@@ -355,22 +369,23 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                   children: [
                     Text(
                       '+${result.pointsAwarded} FitPoints',
-                      style: const TextStyle(
-                        fontFamily: 'Montserrat',
+                      style: TextStyle(
+                        fontFamily: wf.headingFont,
+                        fontFamilyFallback: wf.fallback,
                         fontWeight: FontWeight.w800,
-                        fontSize: 24,
-                        color: FitGoColors.emeraldFit,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                        fontSize: 22,
+                        color: wf.ink(FitGoColors.emeraldFit),
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Số dư ví hiện tại: ${result.walletBalance} FitPoints',
-                      style: const TextStyle(
+                      'Số dư ví hiện tại: ${formatPoints(result.walletBalance)} FitPoints',
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                        color: wf.ink(Colors.white),
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     if (result.capped) ...[
@@ -378,9 +393,9 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                       Text(
                         'Đã chạm trần ${result.dailyCap} FitPoints/ngày để đảm bảo tập luyện lành mạnh.',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFFFDBA74),
+                          color: wf.muted(const Color(0xFFFDBA74)),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -389,33 +404,43 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              _SummaryRow(label: 'Bài tập', value: '${ex.name} ($unitText)'),
+              _SummaryRow(
+                label: 'Bài tập',
+                value: '${ex.name} ($unitText)',
+                wf: wf,
+              ),
               _SummaryRow(
                 label: 'Độ chuẩn xác',
                 value: '${result.accuracyScore.toStringAsFixed(1)}%',
+                wf: wf,
               ),
               _SummaryRow(
                 label: 'Hạn mức hôm nay',
                 value: '${result.dailyEarned} / ${result.dailyCap} FitPoints',
+                wf: wf,
               ),
               _SummaryRow(
                 label: 'Chuỗi kỷ luật',
                 value: '${result.streakDays} ngày liên tiếp',
+                wf: wf,
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Lỗi tư thế ghi nhận:',
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF94A3B8),
+                  color: wf.muted(const Color(0xFF94A3B8)),
                 ),
               ),
               const SizedBox(height: 4),
               if (result.postureErrors.isEmpty)
-                const Text(
+                Text(
                   'Không phát hiện lỗi tư thế đáng kể.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF6EE7B7)),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: wf.ink(const Color(0xFF6EE7B7)),
+                  ),
                 )
               else
                 Wrap(
@@ -429,16 +454,22 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: FitGoColors.orangeFit.withValues(alpha: 0.18),
+                            color: wf.enabled
+                                ? WireframeColors.surface
+                                : FitGoColors.orangeFit.withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: FitGoColors.orangeFit),
+                            border: Border.all(
+                              color: wf.enabled
+                                  ? WireframeColors.dashedBorder
+                                  : FitGoColors.orangeFit,
+                            ),
                           ),
                           child: Text(
                             e,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFFFDBA74),
+                              color: wf.ink(const Color(0xFFFDBA74)),
                             ),
                           ),
                         ),
@@ -450,10 +481,15 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: result.syncedToBackend
-                      ? FitGoColors.emeraldFit.withValues(alpha: 0.14)
-                      : FitGoColors.orangeFit.withValues(alpha: 0.14),
+                  color: wf.enabled
+                      ? WireframeColors.surface
+                      : (result.syncedToBackend
+                          ? FitGoColors.emeraldFit.withValues(alpha: 0.14)
+                          : FitGoColors.orangeFit.withValues(alpha: 0.14)),
                   borderRadius: BorderRadius.circular(10),
+                  border: wf.enabled
+                      ? Border.all(color: WireframeColors.cardBorder)
+                      : null,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -463,18 +499,20 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: result.syncedToBackend
-                            ? const Color(0xFF6EE7B7)
-                            : const Color(0xFFFDBA74),
+                        color: wf.ink(
+                          result.syncedToBackend
+                              ? const Color(0xFF6EE7B7)
+                              : const Color(0xFFFDBA74),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '0 KB video tải lên • Telemetry JSON (${result.payloadByteSize} bytes)',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: Color(0xFFE2E8F0),
-                        fontFeatures: [FontFeature.tabularFigures()],
+                        color: wf.muted(const Color(0xFFE2E8F0)),
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -486,10 +524,7 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: FitGoColors.emeraldFit,
-              foregroundColor: Colors.white,
-            ),
+            style: wf.primaryButtonStyle(highFiBg: FitGoColors.emeraldFit),
             child: const Text('Tuyệt vời'),
           ),
         ],
@@ -502,22 +537,22 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
     final store = widget.store;
     final feedback = store.aiFeedback;
     final exercise = store.selectedExercise;
-    final statusColor =
-        feedback.isFormCorrect ? FitGoColors.emeraldFit : FitGoColors.orangeFit;
+    final wf = WireframeStyle(store.isWireframeMode);
+    final statusColor = wf.enabled
+        ? WireframeColors.ink
+        : (feedback.isFormCorrect
+            ? FitGoColors.emeraldFit
+            : FitGoColors.orangeFit);
 
     final canComplete = !store.isSubmittingWorkout &&
-        (exercise.isHoldExercise
-            ? (store.aiMode == AiPoseMode.simulation
-                ? store.repCount >= 5
-                : store.repCount >= 5)
-            : store.repCount >= 1);
+        (exercise.isHoldExercise ? store.repCount >= 5 : store.repCount >= 1);
 
     final dailyRatio = store.dailyCap > 0
         ? (store.dailyEarnedPoints / store.dailyCap).clamp(0.0, 1.0)
         : 0.0;
 
     return Container(
-      color: FitGoColors.navyFit,
+      color: wf.enabled ? FitGoColors.slateBg : FitGoColors.navyFit,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -539,6 +574,7 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                           isRunning: _isStreamRunning,
                           fps: _fps,
                           avgInferenceMs: _avgInferenceMs,
+                          isWireframe: wf.enabled,
                         ),
                         if (store.apiHealth.online)
                           InkWell(
@@ -546,14 +582,19 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                             onTap: store.isDemoAuthConnected
                                 ? null
                                 : () => store.ensureDemoMemberConnected(),
-                            child: Container(
+                            child: WireframeDashedBox(
+                              enabled: wf.enabled,
+                              borderRadius: 12,
+                              backgroundColor: Colors.white,
+                              strokeWidth: 1.2,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
                                 vertical: 4,
                               ),
-                              decoration: BoxDecoration(
+                              highFiDecoration: BoxDecoration(
                                 color: store.isDemoAuthConnected
-                                    ? FitGoColors.emeraldFit.withValues(alpha: 0.16)
+                                    ? FitGoColors.emeraldFit
+                                        .withValues(alpha: 0.16)
                                     : FitGoColors.navySurface,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
@@ -569,9 +610,11 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
-                                  color: store.isDemoAuthConnected
-                                      ? const Color(0xFF6EE7B7)
-                                      : Colors.white,
+                                  color: wf.ink(
+                                    store.isDemoAuthConnected
+                                        ? const Color(0xFF6EE7B7)
+                                        : Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
@@ -581,11 +624,12 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                     const SizedBox(height: 6),
                     Text(
                       exercise.name,
-                      style: const TextStyle(
-                        fontFamily: 'Montserrat',
+                      style: TextStyle(
+                        fontFamily: wf.headingFont,
+                        fontFamilyFallback: wf.fallback,
                         fontWeight: FontWeight.w800,
-                        fontSize: 17,
-                        color: Colors.white,
+                        fontSize: 16.5,
+                        color: wf.ink(Colors.white),
                       ),
                     ),
                   ],
@@ -593,20 +637,29 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
               ),
               IconButton(
                 onPressed: store.toggleSound,
-                tooltip: store.soundEnabled ? 'Tắt âm thanh đếm rep' : 'Bật âm thanh đếm rep',
+                tooltip: store.soundEnabled
+                    ? 'Tắt âm thanh đếm rep'
+                    : 'Bật âm thanh đếm rep',
                 style: IconButton.styleFrom(
                   minimumSize: const Size(44, 44),
-                  backgroundColor: FitGoColors.navySurface,
-                  side: const BorderSide(color: Color(0xFF334155)),
+                  backgroundColor:
+                      wf.enabled ? Colors.white : FitGoColors.navySurface,
+                  side: BorderSide(
+                    color: wf.enabled
+                        ? WireframeColors.dashedBorder
+                        : const Color(0xFF334155),
+                  ),
                 ),
                 icon: Icon(
                   store.soundEnabled
                       ? Icons.volume_up_rounded
                       : Icons.volume_off_rounded,
                   size: 19,
-                  color: store.soundEnabled
-                      ? FitGoColors.emeraldFit
-                      : const Color(0xFF94A3B8),
+                  color: wf.enabled
+                      ? WireframeColors.ink
+                      : (store.soundEnabled
+                          ? FitGoColors.emeraldFit
+                          : const Color(0xFF94A3B8)),
                 ),
               ),
               const SizedBox(width: 6),
@@ -614,18 +667,27 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                 height: 44,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
-                  color: FitGoColors.navySurface,
+                  color: wf.enabled ? Colors.white : FitGoColors.navySurface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF334155)),
+                  border: Border.all(
+                    color: wf.enabled
+                        ? WireframeColors.dashedBorder
+                        : const Color(0xFF334155),
+                  ),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<ExerciseItem>(
                     value: exercise,
-                    dropdownColor: FitGoColors.navySurface,
-                    style: const TextStyle(
+                    dropdownColor:
+                        wf.enabled ? Colors.white : FitGoColors.navySurface,
+                    iconEnabledColor:
+                        wf.enabled ? WireframeColors.ink : Colors.white,
+                    style: TextStyle(
+                      fontFamily: wf.bodyFont,
+                      fontFamilyFallback: wf.fallback,
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      color: wf.ink(Colors.white),
                     ),
                     items: store.exercises
                         .map(
@@ -649,9 +711,13 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: FitGoColors.navySurface,
+              color: wf.enabled ? Colors.white : FitGoColors.navySurface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFF334155)),
+              border: Border.all(
+                color: wf.enabled
+                    ? WireframeColors.cardBorder
+                    : const Color(0xFF334155),
+              ),
             ),
             child: Row(
               children: [
@@ -660,6 +726,7 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                   icon: Icons.videocam_outlined,
                   selected: store.aiMode == AiPoseMode.camera,
                   activeColor: FitGoColors.emeraldFit,
+                  isWireframe: wf.enabled,
                   onTap: () => _handleModeChanged(AiPoseMode.camera),
                 ),
                 _ModeSegmentButton(
@@ -667,6 +734,7 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                   icon: Icons.video_file_outlined,
                   selected: store.aiMode == AiPoseMode.video,
                   activeColor: FitGoColors.emeraldFit,
+                  isWireframe: wf.enabled,
                   onTap: () => _handleModeChanged(AiPoseMode.video),
                 ),
                 _ModeSegmentButton(
@@ -674,6 +742,7 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                   icon: Icons.touch_app_outlined,
                   selected: store.aiMode == AiPoseMode.simulation,
                   activeColor: FitGoColors.orangeFit,
+                  isWireframe: wf.enabled,
                   onTap: () => _handleModeChanged(AiPoseMode.simulation),
                 ),
               ],
@@ -684,29 +753,31 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
           // Camera Setup Guide + Safety + On-Device Legal Notice
           Container(
             padding: const EdgeInsets.all(11),
-            decoration: BoxDecoration(
-              color: FitGoColors.navySurface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFF334155)),
-            ),
+            decoration: wf.enabled
+                ? wf.cardDecoration(radius: 14)
+                : BoxDecoration(
+                    color: FitGoColors.navySurface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFF334155)),
+                  ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.camera_alt_outlined,
                       size: 17,
-                      color: FitGoColors.emeraldFit,
+                      color: wf.accent(FitGoColors.emeraldFit),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Góc máy: ${exercise.guideSummary} ${exercise.safetyNote}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: Color(0xFFE2E8F0),
+                          color: wf.ink(const Color(0xFFE2E8F0)),
                           height: 1.35,
                         ),
                       ),
@@ -714,12 +785,12 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'AI hỗ trợ kỹ thuật, không thay thế PT/bác sĩ • Video xử lý 100% cục bộ, không tải lên máy chủ.',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF94A3B8),
+                    color: wf.muted(const Color(0xFF94A3B8)),
                   ),
                 ),
               ],
@@ -728,11 +799,12 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
           const SizedBox(height: 10),
 
           // Friendly Actionable Brand Voice Coaching Banner ABOVE Numeric Angles
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
+          WireframeDashedBox(
+            enabled: wf.enabled,
+            borderRadius: 16,
+            strokeWidth: 1.5,
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
+            highFiDecoration: BoxDecoration(
               color: statusColor.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: statusColor),
@@ -750,10 +822,10 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                 Expanded(
                   child: Text(
                     feedback.coachingMessage,
-                    style: const TextStyle(
-                      fontSize: 12.5,
+                    style: TextStyle(
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      color: wf.ink(Colors.white),
                       height: 1.35,
                     ),
                   ),
@@ -764,19 +836,22 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
 
           if (_bridgeErrorText != null) ...[
             const SizedBox(height: 8),
-            Container(
+            WireframeDashedBox(
+              enabled: wf.enabled,
+              borderRadius: 12,
+              strokeWidth: 1.4,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              decoration: BoxDecoration(
+              highFiDecoration: BoxDecoration(
                 color: FitGoColors.orangeFit.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: FitGoColors.orangeFit),
               ),
               child: Text(
                 _bridgeErrorText!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFFFDBA74),
+                  color: wf.ink(const Color(0xFFFDBA74)),
                 ),
               ),
             ),
@@ -784,89 +859,161 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
           const SizedBox(height: 10),
 
           // Live MediaPipe Camera/Video Canvas Stage + Angle Telemetry Overlay
-          Container(
-            height: 224,
-            decoration: BoxDecoration(
+          WireframeDashedBox(
+            enabled: wf.enabled,
+            borderRadius: 24,
+            strokeWidth: 1.8,
+            clipBehavior: Clip.antiAlias,
+            highFiDecoration: BoxDecoration(
               color: const Color(0xFF020617),
               borderRadius: BorderRadius.circular(24),
               border: Border.all(color: const Color(0xFF334155), width: 1.5),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: _bridge.buildCameraSurface(
-                    key: const ValueKey('fitgo-pose-surface'),
-                  ),
-                ),
-                if (store.aiMode == AiPoseMode.simulation ||
-                    (!_isStreamRunning && !_isStreamLoading))
+            child: SizedBox(
+              height: 224,
+              child: Stack(
+                children: [
                   Positioned.fill(
-                    child: Container(
-                      color: const Color(0xFF020617),
-                      alignment: Alignment.center,
-                      child: CustomPaint(
-                        size: const Size(150, 175),
-                        painter: _PoseSkeletonPainter(
-                          isCorrect: feedback.isFormCorrect,
-                        ),
-                      ),
+                    child: _bridge.buildCameraSurface(
+                      key: const ValueKey('fitgo-pose-surface'),
                     ),
                   ),
-
-                if (store.aiMode != AiPoseMode.simulation &&
-                    !_isStreamRunning &&
-                    !_isStreamLoading)
-                  Positioned(
-                    bottom: 12,
-                    left: 12,
-                    right: 12,
-                    child: Center(
-                      child: ElevatedButton.icon(
-                        onPressed: store.aiMode == AiPoseMode.camera
-                            ? _startCameraAi
-                            : _pickVideoAi,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: FitGoColors.emeraldFit,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(180, 44),
-                        ),
-                        icon: Icon(
-                          store.aiMode == AiPoseMode.camera
-                              ? Icons.videocam
-                              : Icons.upload_file,
-                          size: 18,
-                        ),
-                        label: Text(
-                          store.aiMode == AiPoseMode.camera
-                              ? 'Bật Camera AI'
-                              : 'Chọn Video (.mp4/.webm)',
-                        ),
-                      ),
-                    ),
-                  ),
-
-                if (_isStreamLoading)
-                  Positioned.fill(
-                    child: Container(
-                      color: const Color(0xAA020617),
-                      alignment: Alignment.center,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const CircularProgressIndicator(
-                            color: FitGoColors.emeraldFit,
+                  if (store.aiMode == AiPoseMode.simulation ||
+                      (!_isStreamRunning && !_isStreamLoading))
+                    Positioned.fill(
+                      child: Container(
+                        color: wf.enabled
+                            ? WireframeColors.surface
+                            : const Color(0xFF020617),
+                        alignment: Alignment.center,
+                        child: CustomPaint(
+                          size: const Size(150, 175),
+                          painter: _PoseSkeletonPainter(
+                            isCorrect: feedback.isFormCorrect,
+                            wireframe: wf.enabled,
                           ),
-                          const SizedBox(height: 10),
+                        ),
+                      ),
+                    ),
+
+                  if (store.aiMode != AiPoseMode.simulation &&
+                      !_isStreamRunning &&
+                      !_isStreamLoading)
+                    Positioned(
+                      bottom: 12,
+                      left: 12,
+                      right: 12,
+                      child: Center(
+                        child: WireframeDashedBox(
+                          enabled: wf.enabled,
+                          borderRadius: 12,
+                          backgroundColor: Colors.white,
+                          strokeWidth: 1.5,
+                          child: ElevatedButton.icon(
+                            onPressed: store.aiMode == AiPoseMode.camera
+                                ? _startCameraAi
+                                : _pickVideoAi,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: wf.enabled
+                                  ? Colors.transparent
+                                  : FitGoColors.emeraldFit,
+                              foregroundColor: wf.enabled
+                                  ? WireframeColors.ink
+                                  : Colors.white,
+                              elevation: 0,
+                              shadowColor: Colors.transparent,
+                              side: BorderSide.none,
+                              minimumSize: const Size(180, 44),
+                            ),
+                            icon: Icon(
+                              store.aiMode == AiPoseMode.camera
+                                  ? Icons.videocam
+                                  : Icons.upload_file,
+                              size: 18,
+                            ),
+                            label: Text(
+                              store.aiMode == AiPoseMode.camera
+                                  ? 'Bật Camera AI'
+                                  : 'Chọn Video (.mp4/.webm)',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  if (_isStreamLoading)
+                    Positioned.fill(
+                      child: Container(
+                        color: wf.enabled
+                            ? const Color(0xEEE2E8F0)
+                            : const Color(0xAA020617),
+                        alignment: Alignment.center,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircularProgressIndicator(
+                              color: wf.accent(FitGoColors.emeraldFit),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              _bridgeStatusText.isEmpty
+                                  ? 'Đang tải MediaPipe Pose...'
+                                  : _bridgeStatusText,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: wf.ink(Colors.white),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                  // Top-left Numeric Angles
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: wf.enabled
+                            ? Colors.white
+                            : FitGoColors.navyFit.withValues(alpha: 0.85),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: wf.enabled
+                              ? WireframeColors.dashedBorder
+                              : const Color(0xFF334155),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            _bridgeStatusText.isEmpty
-                                ? 'Đang tải MediaPipe Pose...'
-                                : _bridgeStatusText,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
+                            feedback.kneeAngleLabel,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: statusColor,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            feedback.backAngleLabel,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: statusColor,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -874,113 +1021,85 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                     ),
                   ),
 
-                // Top-left Numeric Angles
-                Positioned(
-                  top: 10,
-                  left: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: FitGoColors.navyFit.withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFF334155)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          feedback.kneeAngleLabel,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: statusColor,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        Text(
-                          feedback.backAngleLabel,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: statusColor,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Top-right Accuracy Badge
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: statusColor),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        const Text(
-                          'ĐỘ CHUẨN',
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: Colors.white70,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          '${feedback.accuracyPercent}%',
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                            color: statusColor,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Bottom-left Inference Badge when Live
-                if (_isStreamRunning)
+                  // Top-right Accuracy Badge
                   Positioned(
-                    bottom: 10,
-                    left: 10,
+                    top: 10,
+                    right: 10,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
+                        horizontal: 10,
+                        vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: FitGoColors.navyFit.withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: FitGoColors.emeraldFit),
+                        color: wf.enabled
+                            ? Colors.white
+                            : statusColor.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: statusColor),
                       ),
-                      child: Text(
-                        '$_delegate • $_fps FPS • $_avgInferenceMs ms',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF6EE7B7),
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            'ĐỘ CHUẨN',
+                            style: TextStyle(
+                              fontSize: 9,
+                              color: wf.muted(Colors.white70),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '${feedback.accuracyPercent}%',
+                            style: TextStyle(
+                              fontFamily: wf.headingFont,
+                              fontFamilyFallback: wf.fallback,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                              color: statusColor,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-              ],
+
+                  // Bottom-left Inference Badge when Live
+                  if (_isStreamRunning)
+                    Positioned(
+                      bottom: 10,
+                      left: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: wf.enabled
+                              ? Colors.white
+                              : FitGoColors.navyFit.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: wf.enabled
+                                ? WireframeColors.dashedBorder
+                                : FitGoColors.emeraldFit,
+                          ),
+                        ),
+                        child: Text(
+                          '$_delegate • $_fps FPS • $_avgInferenceMs ms',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: wf.ink(const Color(0xFF6EE7B7)),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -991,21 +1110,23 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: FitGoColors.navySurface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFF334155)),
-                  ),
+                  decoration: wf.enabled
+                      ? wf.cardDecoration(radius: 16)
+                      : BoxDecoration(
+                          color: FitGoColors.navySurface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFF334155)),
+                        ),
                   child: Column(
                     children: [
                       Text(
                         exercise.isHoldExercise
                             ? 'GIÂY GIỮ CHUẨN'
                             : 'SỐ REP HOÀN THÀNH',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF94A3B8),
+                          color: wf.muted(const Color(0xFF94A3B8)),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -1013,12 +1134,13 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                         exercise.isHoldExercise
                             ? '${store.repCount}s / ${exercise.targetReps}s'
                             : '${store.repCount} / ${exercise.targetReps}',
-                        style: const TextStyle(
-                          fontFamily: 'Montserrat',
+                        style: TextStyle(
+                          fontFamily: wf.headingFont,
+                          fontFamilyFallback: wf.fallback,
                           fontWeight: FontWeight.w800,
-                          fontSize: 20,
-                          color: FitGoColors.emeraldFit,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                          fontSize: 19,
+                          color: wf.ink(FitGoColors.emeraldFit),
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -1029,30 +1151,33 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: FitGoColors.navySurface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFF334155)),
-                  ),
+                  decoration: wf.enabled
+                      ? wf.cardDecoration(radius: 16)
+                      : BoxDecoration(
+                          color: FitGoColors.navySurface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFF334155)),
+                        ),
                   child: Column(
                     children: [
-                      const Text(
+                      Text(
                         'ĐIỂM DỰ KIẾN',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF94A3B8),
+                          color: wf.muted(const Color(0xFF94A3B8)),
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         '+${store.sessionPoints} FitPoints',
-                        style: const TextStyle(
-                          fontFamily: 'Montserrat',
+                        style: TextStyle(
+                          fontFamily: wf.headingFont,
+                          fontFamilyFallback: wf.fallback,
                           fontWeight: FontWeight.w800,
-                          fontSize: 18,
-                          color: FitGoColors.orangeFit,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                          fontSize: 17.5,
+                          color: wf.ink(FitGoColors.orangeFit),
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -1066,31 +1191,38 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
           // Daily Cap 500 FitPoints Progress Bar
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: FitGoColors.navySurface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF334155)),
-            ),
+            decoration: wf.enabled
+                ? wf.cardDecoration(radius: 12)
+                : BoxDecoration(
+                    color: FitGoColors.navySurface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFF334155)),
+                  ),
             child: Column(
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Hạn mức hôm nay (Daily Cap)',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFFCBD5E1),
+                    Expanded(
+                      child: Text(
+                        'Hạn mức hôm nay (Daily Cap)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: wf.muted(const Color(0xFFCBD5E1)),
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       '${store.dailyEarnedPoints} / ${store.dailyCap} FitPoints',
-                      style: const TextStyle(
-                        fontSize: 11,
+                      style: TextStyle(
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w700,
-                        color: FitGoColors.emeraldFit,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                        color: wf.ink(FitGoColors.emeraldFit),
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -1101,10 +1233,14 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                   child: LinearProgressIndicator(
                     value: dailyRatio,
                     minHeight: 5,
-                    backgroundColor: FitGoColors.navyFit,
-                    color: dailyRatio >= 1.0
-                        ? FitGoColors.orangeFit
-                        : FitGoColors.emeraldFit,
+                    backgroundColor: wf.enabled
+                        ? const Color(0xFFCBD5E1)
+                        : FitGoColors.navyFit,
+                    color: wf.enabled
+                        ? WireframeColors.shellBorder
+                        : (dailyRatio >= 1.0
+                            ? FitGoColors.orangeFit
+                            : FitGoColors.emeraldFit),
                   ),
                 ),
               ],
@@ -1117,33 +1253,57 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
             Row(
               children: [
                 Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: _handleSimulatedGoodRep,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: FitGoColors.emeraldFit,
-                      minimumSize: const Size(0, 44),
-                    ),
-                    icon: const Icon(Icons.check_circle_outline, size: 17),
-                    label: Text(
-                      exercise.isHoldExercise
-                          ? '+5 giây chuẩn'
-                          : 'Rep chuẩn (+${exercise.pointsPerRep}đ)',
-                      style: const TextStyle(fontSize: 12),
+                  child: WireframeDashedBox(
+                    enabled: wf.enabled,
+                    borderRadius: 12,
+                    strokeWidth: 1.5,
+                    child: ElevatedButton.icon(
+                      onPressed: _handleSimulatedGoodRep,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: wf.enabled
+                            ? Colors.transparent
+                            : FitGoColors.emeraldFit,
+                        foregroundColor:
+                            wf.enabled ? WireframeColors.ink : Colors.white,
+                        elevation: 0,
+                        shadowColor: Colors.transparent,
+                        side: BorderSide.none,
+                        minimumSize: const Size(double.infinity, 44),
+                      ),
+                      icon: const Icon(Icons.check_circle_outline, size: 17),
+                      label: Text(
+                        exercise.isHoldExercise
+                            ? '+5 giây chuẩn'
+                            : 'Rep chuẩn (+${exercise.pointsPerRep}đ)',
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: _handleSimulatedBadPosture,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: FitGoColors.orangeFit,
-                      minimumSize: const Size(0, 44),
-                    ),
-                    icon: const Icon(Icons.report_problem_outlined, size: 17),
-                    label: const Text(
-                      'Sai tư thế',
-                      style: TextStyle(fontSize: 12),
+                  child: WireframeDashedBox(
+                    enabled: wf.enabled,
+                    borderRadius: 12,
+                    strokeWidth: 1.5,
+                    child: ElevatedButton.icon(
+                      onPressed: _handleSimulatedBadPosture,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: wf.enabled
+                            ? Colors.transparent
+                            : FitGoColors.orangeFit,
+                        foregroundColor:
+                            wf.enabled ? WireframeColors.ink : Colors.white,
+                        elevation: 0,
+                        shadowColor: Colors.transparent,
+                        side: BorderSide.none,
+                        minimumSize: const Size(double.infinity, 44),
+                      ),
+                      icon: const Icon(Icons.report_problem_outlined, size: 17),
+                      label: const Text(
+                        'Sai tư thế',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
                     ),
                   ),
                 ),
@@ -1154,35 +1314,47 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
             Row(
               children: [
                 Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: _isStreamRunning
-                        ? _stopLiveStream
-                        : (store.aiMode == AiPoseMode.camera
-                            ? _startCameraAi
-                            : _pickVideoAi),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _isStreamRunning
-                          ? const Color(0xFF475569)
-                          : FitGoColors.emeraldFit,
-                      minimumSize: const Size(0, 44),
-                    ),
-                    icon: Icon(
-                      _isStreamRunning
-                          ? Icons.stop_circle_outlined
+                  child: WireframeDashedBox(
+                    enabled: wf.enabled,
+                    borderRadius: 12,
+                    strokeWidth: 1.5,
+                    child: ElevatedButton.icon(
+                      onPressed: _isStreamRunning
+                          ? _stopLiveStream
                           : (store.aiMode == AiPoseMode.camera
-                              ? Icons.videocam
-                              : Icons.video_file_outlined),
-                      size: 18,
-                    ),
-                    label: Text(
-                      _isStreamRunning
-                          ? (store.aiMode == AiPoseMode.camera
-                              ? 'Dừng Camera'
-                              : 'Dừng Video')
-                          : (store.aiMode == AiPoseMode.camera
-                              ? 'Bật Camera AI'
-                              : 'Chọn Video Mẫu'),
-                      style: const TextStyle(fontSize: 12),
+                              ? _startCameraAi
+                              : _pickVideoAi),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: wf.enabled
+                            ? Colors.transparent
+                            : (_isStreamRunning
+                                ? const Color(0xFF475569)
+                                : FitGoColors.emeraldFit),
+                        foregroundColor:
+                            wf.enabled ? WireframeColors.ink : Colors.white,
+                        elevation: 0,
+                        shadowColor: Colors.transparent,
+                        side: BorderSide.none,
+                        minimumSize: const Size(double.infinity, 44),
+                      ),
+                      icon: Icon(
+                        _isStreamRunning
+                            ? Icons.stop_circle_outlined
+                            : (store.aiMode == AiPoseMode.camera
+                                ? Icons.videocam
+                                : Icons.video_file_outlined),
+                        size: 18,
+                      ),
+                      label: Text(
+                        _isStreamRunning
+                            ? (store.aiMode == AiPoseMode.camera
+                                ? 'Dừng Camera'
+                                : 'Dừng Video')
+                            : (store.aiMode == AiPoseMode.camera
+                                ? 'Bật Camera AI'
+                                : 'Chọn Video Mẫu'),
+                        style: const TextStyle(fontSize: 12),
+                      ),
                     ),
                   ),
                 ),
@@ -1190,8 +1362,13 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                 OutlinedButton.icon(
                   onPressed: _handleRetrySet,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Color(0xFF475569)),
+                    backgroundColor: wf.enabled ? Colors.white : null,
+                    foregroundColor: wf.ink(Colors.white),
+                    side: BorderSide(
+                      color: wf.enabled
+                          ? WireframeColors.dashedBorder
+                          : const Color(0xFF475569),
+                    ),
                     minimumSize: const Size(100, 44),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -1212,8 +1389,13 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                 OutlinedButton.icon(
                   onPressed: _handleRetrySet,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Color(0xFF475569)),
+                    backgroundColor: wf.enabled ? Colors.white : null,
+                    foregroundColor: wf.ink(Colors.white),
+                    side: BorderSide(
+                      color: wf.enabled
+                          ? WireframeColors.dashedBorder
+                          : const Color(0xFF475569),
+                    ),
                     minimumSize: const Size(96, 46),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -1225,31 +1407,47 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                 const SizedBox(width: 8),
               ],
               Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: canComplete ? _submitCurrentWorkout : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: FitGoColors.orangeFit,
-                    disabledBackgroundColor: const Color(0xFF334155),
-                    disabledForegroundColor: const Color(0xFF94A3B8),
-                    minimumSize: const Size(0, 46),
-                  ),
-                  icon: store.isSubmittingWorkout
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.save_alt_rounded, size: 18),
-                  label: Text(
-                    store.isSubmittingWorkout
-                        ? 'Đang lưu telemetry...'
-                        : (exercise.isHoldExercise && store.repCount < 5
-                            ? 'Giữ tối thiểu 5 giây để lưu'
-                            : 'Hoàn thành & Lưu buổi tập'),
-                    style: const TextStyle(fontSize: 12.5),
+                child: WireframeDashedBox(
+                  enabled: wf.enabled,
+                  borderRadius: 12,
+                  strokeWidth: 1.5,
+                  child: ElevatedButton.icon(
+                    onPressed: canComplete ? _submitCurrentWorkout : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: wf.enabled
+                          ? Colors.transparent
+                          : FitGoColors.orangeFit,
+                      foregroundColor:
+                          wf.enabled ? WireframeColors.ink : Colors.white,
+                      disabledBackgroundColor: wf.enabled
+                          ? const Color(0xFFE2E8F0)
+                          : const Color(0xFF334155),
+                      disabledForegroundColor: wf.enabled
+                          ? WireframeColors.dashedBorder
+                          : const Color(0xFF94A3B8),
+                      elevation: 0,
+                      shadowColor: Colors.transparent,
+                      side: BorderSide.none,
+                      minimumSize: const Size(double.infinity, 46),
+                    ),
+                    icon: store.isSubmittingWorkout
+                        ? SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: wf.ink(Colors.white),
+                            ),
+                          )
+                        : const Icon(Icons.save_alt_rounded, size: 18),
+                    label: Text(
+                      store.isSubmittingWorkout
+                          ? 'Đang lưu telemetry...'
+                          : (exercise.isHoldExercise && store.repCount < 5
+                              ? 'Giữ tối thiểu 5 giây để lưu'
+                              : 'Hoàn thành & Lưu buổi tập'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
                   ),
                 ),
               ),
@@ -1267,12 +1465,14 @@ class _ModeBadge extends StatelessWidget {
     required this.isRunning,
     required this.fps,
     required this.avgInferenceMs,
+    required this.isWireframe,
   });
 
   final AiPoseMode mode;
   final bool isRunning;
   final int fps;
   final int avgInferenceMs;
+  final bool isWireframe;
 
   @override
   Widget build(BuildContext context) {
@@ -1290,9 +1490,12 @@ class _ModeBadge extends StatelessWidget {
       text = 'Video Mẫu AI Thực (33 điểm khớp)';
     }
 
-    return Container(
+    return WireframeDashedBox(
+      enabled: isWireframe,
+      borderRadius: 12,
+      strokeWidth: 1.2,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
+      highFiDecoration: BoxDecoration(
         color: color.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color),
@@ -1302,7 +1505,9 @@ class _ModeBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w700,
-          color: isSim ? const Color(0xFFFDBA74) : const Color(0xFF6EE7B7),
+          color: isWireframe
+              ? WireframeColors.ink
+              : (isSim ? const Color(0xFFFDBA74) : const Color(0xFF6EE7B7)),
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
@@ -1316,6 +1521,7 @@ class _ModeSegmentButton extends StatelessWidget {
     required this.icon,
     required this.selected,
     required this.activeColor,
+    required this.isWireframe,
     required this.onTap,
   });
 
@@ -1323,10 +1529,27 @@ class _ModeSegmentButton extends StatelessWidget {
   final IconData icon;
   final bool selected;
   final Color activeColor;
+  final bool isWireframe;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final bg = isWireframe
+        ? (selected ? WireframeColors.surface : Colors.transparent)
+        : (selected ? activeColor.withValues(alpha: 0.2) : Colors.transparent);
+    final border = selected
+        ? Border.all(
+            color: isWireframe ? WireframeColors.ink : activeColor,
+            width: isWireframe ? 1.4 : 1,
+          )
+        : null;
+    final iconColor = isWireframe
+        ? (selected ? WireframeColors.ink : WireframeColors.inkMuted)
+        : (selected ? activeColor : const Color(0xFF94A3B8));
+    final textColor = isWireframe
+        ? (selected ? WireframeColors.ink : WireframeColors.inkMuted)
+        : (selected ? Colors.white : const Color(0xFF94A3B8));
+
     return Expanded(
       child: Semantics(
         button: true,
@@ -1340,9 +1563,9 @@ class _ModeSegmentButton extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 38),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
             decoration: BoxDecoration(
-              color: selected ? activeColor.withValues(alpha: 0.2) : Colors.transparent,
+              color: bg,
               borderRadius: BorderRadius.circular(10),
-              border: selected ? Border.all(color: activeColor) : null,
+              border: border,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -1350,7 +1573,7 @@ class _ModeSegmentButton extends StatelessWidget {
                 Icon(
                   icon,
                   size: 15,
-                  color: selected ? activeColor : const Color(0xFF94A3B8),
+                  color: iconColor,
                 ),
                 const SizedBox(width: 4),
                 Flexible(
@@ -1359,9 +1582,9 @@ class _ModeSegmentButton extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 10.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                      color: selected ? Colors.white : const Color(0xFF94A3B8),
+                      color: textColor,
                     ),
                   ),
                 ),
@@ -1375,10 +1598,15 @@ class _ModeSegmentButton extends StatelessWidget {
 }
 
 class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({required this.label, required this.value});
+  const _SummaryRow({
+    required this.label,
+    required this.value,
+    required this.wf,
+  });
 
   final String label;
   final String value;
+  final WireframeStyle wf;
 
   @override
   Widget build(BuildContext context) {
@@ -1389,18 +1617,21 @@ class _SummaryRow extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+            style: TextStyle(
+              fontSize: 12,
+              color: wf.muted(const Color(0xFF94A3B8)),
+            ),
           ),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
-                fontFeatures: [FontFeature.tabularFigures()],
+                color: wf.ink(Colors.white),
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),
@@ -1411,14 +1642,20 @@ class _SummaryRow extends StatelessWidget {
 }
 
 class _PoseSkeletonPainter extends CustomPainter {
-  const _PoseSkeletonPainter({required this.isCorrect});
+  const _PoseSkeletonPainter({
+    required this.isCorrect,
+    this.wireframe = false,
+  });
 
   final bool isCorrect;
+  final bool wireframe;
 
   @override
   void paint(Canvas canvas, Size size) {
     final dotPaint = Paint()
-      ..color = FitGoColors.emeraldFit.withValues(alpha: 0.16)
+      ..color = wireframe
+          ? WireframeColors.cardBorder
+          : FitGoColors.emeraldFit.withValues(alpha: 0.16)
       ..style = PaintingStyle.fill;
     for (double y = 10; y < size.height; y += 18) {
       for (double x = 10; x < size.width; x += 18) {
@@ -1426,8 +1663,9 @@ class _PoseSkeletonPainter extends CustomPainter {
       }
     }
 
-    final lineColor =
-        isCorrect ? FitGoColors.emeraldFit : FitGoColors.orangeFit;
+    final lineColor = wireframe
+        ? WireframeColors.inkMuted
+        : (isCorrect ? FitGoColors.emeraldFit : FitGoColors.orangeFit);
     final bonePaint = Paint()
       ..color = lineColor
       ..strokeWidth = 3.5
@@ -1435,7 +1673,9 @@ class _PoseSkeletonPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     final jointPaint = Paint()
-      ..color = isCorrect ? FitGoColors.orangeFit : Colors.redAccent
+      ..color = wireframe
+          ? WireframeColors.ink
+          : (isCorrect ? FitGoColors.orangeFit : Colors.redAccent)
       ..style = PaintingStyle.fill;
 
     final headCenter = Offset(size.width * 0.5, 24);
@@ -1456,10 +1696,16 @@ class _PoseSkeletonPainter extends CustomPainter {
 
     canvas.drawLine(leftShoulder, Offset(size.width * 0.16, 80), bonePaint);
     canvas.drawLine(
-        Offset(size.width * 0.16, 80), Offset(size.width * 0.28, 98), bonePaint);
+      Offset(size.width * 0.16, 80),
+      Offset(size.width * 0.28, 98),
+      bonePaint,
+    );
     canvas.drawLine(rightShoulder, Offset(size.width * 0.84, 80), bonePaint);
     canvas.drawLine(
-        Offset(size.width * 0.84, 80), Offset(size.width * 0.72, 98), bonePaint);
+      Offset(size.width * 0.84, 80),
+      Offset(size.width * 0.72, 98),
+      bonePaint,
+    );
 
     final leftKnee = Offset(size.width * 0.30, 136);
     final rightKnee = Offset(size.width * 0.70, 136);
@@ -1481,5 +1727,5 @@ class _PoseSkeletonPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PoseSkeletonPainter oldDelegate) =>
-      oldDelegate.isCorrect != isCorrect;
+      oldDelegate.isCorrect != isCorrect || oldDelegate.wireframe != wireframe;
 }

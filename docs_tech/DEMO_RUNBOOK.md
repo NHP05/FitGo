@@ -82,6 +82,16 @@
 
 ---
 
+## 4A. Đối chiếu Thiết kế High-Fi UI ↔ Low-Fi Wireframe (Tuỳ chọn khi Giảng viên hỏi Chương 3)
+
+- **Trạng thái mặc định:** Cả **Mobile App (`:3001`)** và **Web Portal B2B (`:3000`)** luôn khởi động ở **`Chế độ: High-Fi UI`** để phục vụ kịch bản thuyết trình thương mại điện tử mượt mà nhất.
+- **Cách bật đối chiếu Wireframe:**
+  1. Bấm nút **`Chế độ: High-Fi UI`** trên thanh top bar của Web Portal (`:3000`) hoặc Mobile App (`:3001`) để chuyển sang **`Chế độ: Low-Fi Wireframe`** (hiển thị khung xương bố cục đơn sắc, viền nét đứt, font Monospace và khử màu nhận diện).
+  2. **Đồng bộ chéo tự động:** Khi đang bật Low-Fi trên `:3000` và bấm **`Mở Mobile App`** (hoặc ngược lại từ `:3001` bấm **`Mở Web Portal`**), URL đích tự động nối tham số `?mode=lowfi` để mở thẳng giao diện Wireframe đồng bộ cả hai màn hình.
+  3. Bấm lại nút **`Chế độ: Low-Fi Wireframe`** để quay về **`High-Fi UI`** tức thì.
+
+---
+
 ## 5. Xử lý Sự cố Nhanh (Troubleshooting)
 
 | Tình huống | Cách xử lý trong < 30 giây |
