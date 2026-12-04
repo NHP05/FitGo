@@ -1,9 +1,12 @@
 import { Module } from '@nestjs/common';
+import { WalletModule } from '../wallet/wallet.module';
+import { WorkoutsController } from './workouts.controller';
+import { WorkoutsService } from './workouts.service';
 
-/**
- * WorkoutsModule
- * Lộ trình mẫu tân thủ (ACSM), tiếp nhận Edge AI telemetry
- * {exercise, reps, accuracy, posture_errors, duration_sec} và lưu WorkoutSession / AiLog.
- */
-@Module({})
+@Module({
+  imports: [WalletModule],
+  controllers: [WorkoutsController],
+  providers: [WorkoutsService],
+  exports: [WorkoutsService],
+})
 export class WorkoutsModule {}

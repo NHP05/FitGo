@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
+import { WalletController } from './wallet.controller';
+import { WalletService } from './wallet.service';
 
-/**
- * WalletModule
- * Sổ cái FitPoints ("Xu thể lực"), Daily Cap chống gian lận,
- * Daily Streak & Bảng xếp hạng phòng gym (Redis cache).
- */
-@Module({})
+@Module({
+  controllers: [WalletController],
+  providers: [WalletService],
+  exports: [WalletService],
+})
 export class WalletModule {}

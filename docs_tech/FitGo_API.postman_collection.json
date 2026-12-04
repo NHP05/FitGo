@@ -1,0 +1,394 @@
+{
+  "info": {
+    "_postman_id": "a7f8a3c4-6c51-4e78-9d21-fitgo2026api",
+    "name": "FitGo Ecosystem RESTful API",
+    "description": "Bộ sưu tập Postman đầy đủ 7 nhóm API cho FitGo Mobile App, Edge AI Telemetry và B2B Partner Portal.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1", "type": "string" },
+    { "key": "memberToken", "value": "", "type": "string" },
+    { "key": "partnerToken", "value": "", "type": "string" },
+    { "key": "voucherId", "value": "v-phuclong", "type": "string" },
+    { "key": "createdCode", "value": "FITGOGYM26", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth & Profile",
+      "item": [
+        {
+          "name": "Login Member (Auto-set memberToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "if (data.accessToken) { pm.collectionVariables.set('memberToken', data.accessToken); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"member@fitgo.vn\",\n  \"password\": \"FitGo@2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login Gym Partner (Auto-set partnerToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "if (data.accessToken) { pm.collectionVariables.set('partnerToken', data.accessToken); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"partner@fitgymq10.vn\",\n  \"password\": \"FitGo@2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Register New Member",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"hoivien.moi@fitgo.vn\",\n  \"password\": \"FitGo@2026\",\n  \"fullName\": \"Nguyễn Văn Tân\",\n  \"medicalDisclaimerAccepted\": true,\n  \"fitnessGoal\": \"Tăng cơ & Giữ kỷ luật\",\n  \"experienceLevel\": \"BEGINNER\",\n  \"sessionsPerWeek\": 3\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Get Current User Profile (/auth/me)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Update Profile & Medical Disclaimer",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fitnessGoal\": \"Giảm mỡ & Tăng sức bền\",\n  \"experienceLevel\": \"BEGINNER\",\n  \"sessionsPerWeek\": 4,\n  \"medicalDisclaimerAccepted\": true\n}"
+            },
+            "url": "{{baseUrl}}/auth/profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. B2B2C & B2C Subscriptions",
+      "item": [
+        {
+          "name": "Activate Gym B2B2C Code (FITGOGYM26)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"FITGOGYM26\"\n}"
+            },
+            "url": "{{baseUrl}}/b2b2c/activate"
+          }
+        },
+        {
+          "name": "Get B2C Subscription Plans",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/subscriptions/plans"
+          }
+        },
+        {
+          "name": "Mock B2C Checkout (MoMo 79k)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planCode\": \"MONTHLY_79K\",\n  \"paymentProvider\": \"MOMO\"\n}"
+            },
+            "url": "{{baseUrl}}/subscriptions/checkout-mock"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Workouts, Edge AI Telemetry & Leaderboard",
+      "item": [
+        {
+          "name": "Get Exercises Catalog",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/workouts/exercises"
+          }
+        },
+        {
+          "name": "Get Today Workout Plan",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/workouts/today-plan"
+          }
+        },
+        {
+          "name": "Submit Workout Session + AI Telemetry",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Buổi tập Squat & Push-up cùng AI Pose\",\n  \"durationSec\": 180,\n  \"isSamplePlan\": true,\n  \"aiLogs\": [\n    {\n      \"exerciseCode\": \"SQUAT\",\n      \"repCount\": 12,\n      \"accuracyScore\": 96.5,\n      \"postureErrors\": [\"HIP_TOO_HIGH_REP_4\"],\n      \"avgInferenceMs\": 26,\n      \"clientPlatform\": \"flutter-web\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/workouts/sessions"
+          }
+        },
+        {
+          "name": "Get Workout History",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/workouts/history"
+          }
+        },
+        {
+          "name": "Get Gym Leaderboard",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/workouts/leaderboard"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. FitPoints Wallet & Ledger",
+      "item": [
+        {
+          "name": "Get Wallet Summary & Daily Cap",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/wallet"
+          }
+        },
+        {
+          "name": "Get Wallet Ledger Transactions",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/wallet/transactions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Reward Hub & E-Vouchers",
+      "item": [
+        {
+          "name": "List All Vouchers (Auto-save first voucherId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.vouchers && data.vouchers.length > 0) {",
+                  "  pm.collectionVariables.set('voucherId', data.vouchers[0].id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/vouchers"
+          }
+        },
+        {
+          "name": "Filter Vouchers by Category (F_AND_B)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/vouchers?category=F_AND_B"
+          }
+        },
+        {
+          "name": "Preview Voucher Redemption (Before -> After)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/vouchers/{{voucherId}}/preview"
+          }
+        },
+        {
+          "name": "Redeem Voucher (Atomic)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/vouchers/{{voucherId}}/redeem"
+          }
+        },
+        {
+          "name": "Get My Redeemed Vouchers & QR Codes",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{memberToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/vouchers/my"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Web Portal B2B Partner",
+      "item": [
+        {
+          "name": "Portal KPI Dashboard",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{partnerToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/portal/dashboard"
+          }
+        },
+        {
+          "name": "List B2B2C Membership Codes",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{partnerToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/portal/codes"
+          }
+        },
+        {
+          "name": "Create New B2B2C Code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.code) { pm.collectionVariables.set('createdCode', data.code); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{partnerToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"durationDays\": 90,\n  \"note\": \"Khách đăng ký mới tại quầy lễ tân FitGym Q.10\"\n}"
+            },
+            "url": "{{baseUrl}}/portal/codes"
+          }
+        },
+        {
+          "name": "List Gym E-Voucher Redemptions",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{partnerToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/portal/redemptions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. System Health & Demo Reset",
+      "item": [
+        {
+          "name": "Health Check (PostgreSQL + Redis)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Reset Demo Data (ENABLE_DEMO_RESET=true)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/demo/reset"
+          }
+        }
+      ]
+    }
+  ]
+}
