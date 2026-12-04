@@ -1,8 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import '../data/seed_data.dart';
 import '../models/fitgo_models.dart';
 import '../services/fitgo_state_store.dart';
 import '../theme/fitgo_theme.dart';
+import '../widgets/auth_modal.dart';
 
 class RewardHubScreen extends StatefulWidget {
   const RewardHubScreen({super.key, required this.store});
@@ -15,128 +16,191 @@ class RewardHubScreen extends StatefulWidget {
 
 class _RewardHubScreenState extends State<RewardHubScreen> {
   VoucherCategory? _selectedCategory;
+  bool _isPreviewLoading = false;
 
-  /// T4: MUST open Confirmation Dialog with Before -> After FitPoints balance
-  /// BEFORE deducting points.
-  void _openConfirmRedeemDialog(VoucherItem voucher) {
-    final beforePoints = widget.store.fitPoints;
-    if (beforePoints < voucher.costPoints) {
+  Future<void> _selectCategory(VoucherCategory? cat) async {
+    setState(() => _selectedCategory = cat);
+    await widget.store.loadVouchers(category: cat);
+  }
+
+  /// Opens Confirmation Dialog with authoritative Before -> After balance from /preview
+  Future<void> _openConfirmRedeemDialog(VoucherItem voucher) async {
+    if (_isPreviewLoading || widget.store.isRedeemingVoucher) return;
+
+    setState(() => _isPreviewLoading = true);
+    final previewRes = await widget.store.previewVoucherRemote(voucher);
+    if (!mounted) return;
+    setState(() => _isPreviewLoading = false);
+
+    if (!previewRes.success || previewRes.data == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Bạn còn thiếu ${voucher.costPoints - beforePoints} FitPoints để đổi ưu đãi ${voucher.brand}.',
+            previewRes.errorMessage ?? 'Không thể kiểm tra số dư đổi quà.',
           ),
+          backgroundColor: FitGoColors.orangeFit,
+        ),
+      );
+      if (previewRes.statusCode == 401) {
+        await showFitGoAuthDialog(context, widget.store);
+      }
+      return;
+    }
+
+    final preview = previewRes.data!;
+    if (!preview.canRedeem) {
+      final msg = preview.stock <= 0
+          ? 'Ưu đãi ${voucher.brand} hiện đã hết tồn kho.'
+          : 'Bạn còn thiếu ${preview.missingPoints} FitPoints để đổi ưu đãi ${voucher.brand}.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(msg),
           backgroundColor: FitGoColors.orangeFit,
         ),
       );
       return;
     }
 
-    final afterPoints = beforePoints - voucher.costPoints;
-
-    showDialog<void>(
+    await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Xác nhận đổi E-Voucher',
-          style: TextStyle(
-            fontFamily: 'Montserrat',
-            fontWeight: FontWeight.w800,
-            fontSize: 16,
-            color: FitGoColors.navyFit,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: FitGoColors.slateBg,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: FitGoColors.slateBorder),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    voucher.brand,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: FitGoColors.emeraldDark,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    voucher.title,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: FitGoColors.navyFit,
-                    ),
-                  ),
-                ],
+      builder: (ctx) => ListenableBuilder(
+        listenable: widget.store,
+        builder: (ctx, _) {
+          final redeeming = widget.store.isRedeemingVoucher;
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: const Text(
+              'Xác nhận đổi E-Voucher',
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+                color: FitGoColors.navyFit,
               ),
             ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: FitGoColors.orangeSoft,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Số dư FitPoints:',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: FitGoColors.slateText,
-                    ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: FitGoColors.slateBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: FitGoColors.slateBorder),
                   ),
-                  Text(
-                    '$beforePoints → $afterPoints FitPoints',
-                    style: const TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13,
-                      color: FitGoColors.orangeFit,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        preview.partnerName,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: FitGoColors.emeraldDark,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        preview.title,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: FitGoColors.navyFit,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Tồn kho còn: ${preview.stock} mã',
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: FitGoColors.slateMuted,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: FitGoColors.orangeSoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Số dư FitPoints:',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: FitGoColors.slateText,
+                        ),
+                      ),
+                      Text(
+                        '${preview.balanceBefore} → ${preview.balanceAfter} FitPoints',
+                        style: const TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                          color: FitGoColors.orangeFit,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: redeeming ? null : () => Navigator.of(ctx).pop(),
+                child: const Text('Hủy'),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Hủy'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final redeemed = widget.store.redeemVoucher(voucher);
-              Navigator.of(ctx).pop();
-              if (redeemed != null) {
-                _openQrVoucherDialog(redeemed);
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: FitGoColors.orangeFit,
-            ),
-            child: const Text('Xác nhận đổi'),
-          ),
-        ],
+              ElevatedButton(
+                onPressed: redeeming
+                    ? null
+                    : () async {
+                        final res =
+                            await widget.store.redeemVoucherRemote(voucher);
+                        if (!ctx.mounted) return;
+                        Navigator.of(ctx).pop();
+                        if (!mounted) return;
+                        if (!res.success || res.data == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                res.errorMessage ?? 'Đổi voucher thất bại.',
+                              ),
+                              backgroundColor: FitGoColors.orangeFit,
+                            ),
+                          );
+                          return;
+                        }
+                        if (_selectedCategory != null) {
+                          await widget.store.loadVouchers(
+                            category: _selectedCategory,
+                          );
+                        }
+                        if (!mounted) return;
+                        _openQrVoucherDialog(res.data!);
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: FitGoColors.orangeFit,
+                ),
+                child: Text(redeeming ? 'Đang đổi…' : 'Xác nhận đổi'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
-  /// T4: Reopen ANY redeemed voucher QR from Túi quà
+  /// Reopen ANY redeemed voucher QR from My Vouchers
   void _openQrVoucherDialog(RedeemedVoucher redeemed) {
     showDialog<void>(
       context: context,
@@ -151,9 +215,9 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                 color: FitGoColors.emeraldSoft,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Text(
-                'E-Voucher Hợp Lệ',
-                style: TextStyle(
+              child: Text(
+                'E-Voucher Hợp Lệ (${redeemed.status})',
+                style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: FitGoColors.emeraldDark,
@@ -195,16 +259,45 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                 color: FitGoColors.slateBg,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Text(
-                'Mã: ${redeemed.qrCodeValue}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                  color: FitGoColors.orangeFit,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Mã: ${redeemed.displayCode}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                      color: FitGoColors.orangeFit,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  InkWell(
+                    onTap: () {
+                      Clipboard.setData(
+                        ClipboardData(text: redeemed.displayCode),
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Đã sao chép mã ${redeemed.displayCode}'),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                    child: const Icon(
+                      Icons.copy_rounded,
+                      size: 16,
+                      color: FitGoColors.navyFit,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
+            Text(
+              'Đổi lúc: ${redeemed.redeemedAtLabel}',
+              style: const TextStyle(fontSize: 10.5, color: FitGoColors.slateMuted),
+            ),
+            const SizedBox(height: 4),
             const Text(
               'Đưa mã QR cho nhân viên tại quầy đối tác hoặc nhập mã khi đặt đơn.',
               textAlign: TextAlign.center,
@@ -228,9 +321,12 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
     );
   }
 
-  /// T4: My Vouchers sheet lists ALL redeemed vouchers
-  void _openMyVouchersSheet() {
-    showModalBottomSheet<void>(
+  /// My Vouchers sheet lists ALL redeemed vouchers from GET /api/v1/vouchers/my
+  Future<void> _openMyVouchersSheet() async {
+    await widget.store.loadMyVouchers();
+    if (!mounted) return;
+
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -274,7 +370,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                 )
               else
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 320),
+                  constraints: const BoxConstraints(maxHeight: 340),
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: items.length,
@@ -307,7 +403,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '${rv.voucher.brand} • ${rv.qrCodeValue}',
+                                      '${rv.voucher.brand} • ${rv.displayCode}',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 12.5,
@@ -315,9 +411,9 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                                       ),
                                     ),
                                     Text(
-                                      rv.voucher.title,
+                                      '${rv.voucher.title} • ${rv.redeemedAtLabel}',
                                       style: const TextStyle(
-                                        fontSize: 11.5,
+                                        fontSize: 11,
                                         color: FitGoColors.slateMuted,
                                       ),
                                     ),
@@ -346,11 +442,121 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
     );
   }
 
+  /// Immutable FitPoints Ledger sheet (GET /api/v1/wallet/transactions)
+  Future<void> _openWalletLedgerSheet() async {
+    await widget.store.loadWalletTransactions();
+    if (!mounted) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final txs = widget.store.walletTransactions;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Sổ cái Biến động FitPoints (${txs.length})',
+                style: const TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  color: FitGoColors.navyFit,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Ghi nhận minh bạch số dư Trước → Sau cho mọi giao dịch tập luyện & đổi quà.',
+                style: TextStyle(fontSize: 11.5, color: FitGoColors.slateMuted),
+              ),
+              const SizedBox(height: 12),
+              if (txs.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: Text(
+                      'Chưa có giao dịch hoặc đang ở chế độ dự phòng.',
+                      style: TextStyle(fontSize: 12, color: FitGoColors.slateMuted),
+                    ),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 340),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: txs.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (_, idx) {
+                      final tx = txs[idx];
+                      final isCredit = tx.amount >= 0;
+                      return Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: FitGoColors.slateBg,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: FitGoColors.slateBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    tx.description,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: FitGoColors.navyFit,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${tx.createdAtLabel} • ${tx.balanceBefore} → ${tx.balanceAfter} FitPoints',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      color: FitGoColors.slateMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${isCredit ? '+' : ''}${tx.amount} đ',
+                              style: TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12.5,
+                                color: isCredit
+                                    ? FitGoColors.emeraldDark
+                                    : FitGoColors.orangeFit,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final visibleVouchers = _selectedCategory == null
-        ? FitGoSeedData.vouchers
-        : FitGoSeedData.vouchers
+        ? widget.store.vouchers
+        : widget.store.vouchers
             .where((v) => v.category == _selectedCategory)
             .toList();
 
@@ -364,51 +570,75 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
             color: FitGoColors.navyFit,
             borderRadius: BorderRadius.circular(22),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Số dư ví FitPoints',
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFFCBD5E1)),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Số dư ví FitPoints',
+                        style: TextStyle(fontSize: 11.5, color: Color(0xFFCBD5E1)),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${widget.store.fitPoints} FitPoints',
+                        style: const TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 22,
+                          color: FitGoColors.orangeFit,
+                        ),
+                      ),
+                      Text(
+                        'Hôm nay: ${widget.store.dailyEarnedPoints}/${widget.store.dailyCap} FitPoints',
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: Color(0xFF94A3B8),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${widget.store.fitPoints} FitPoints',
-                    style: const TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 22,
-                      color: FitGoColors.orangeFit,
-                    ),
-                  ),
-                  Text(
-                    'Hôm nay: ${widget.store.dailyEarnedPoints}/${widget.store.dailyCap} FitPoints',
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      color: Color(0xFF94A3B8),
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: _openMyVouchersSheet,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: FitGoColors.navySurface,
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Color(0xFF475569)),
+                        ),
+                        icon: const Icon(
+                          Icons.confirmation_number_outlined,
+                          size: 16,
+                          color: FitGoColors.emeraldFit,
+                        ),
+                        label: Text(
+                          'Túi quà (${widget.store.redeemedVouchers.length})',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      TextButton.icon(
+                        onPressed: _openWalletLedgerSheet,
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFFCBD5E1),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          minimumSize: const Size(0, 26),
+                        ),
+                        icon: const Icon(Icons.receipt_long_outlined, size: 14),
+                        label: const Text(
+                          'Lịch sử điểm',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
-              ElevatedButton.icon(
-                onPressed: _openMyVouchersSheet,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: FitGoColors.navySurface,
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0xFF475569)),
-                ),
-                icon: const Icon(
-                  Icons.confirmation_number_outlined,
-                  size: 16,
-                  color: FitGoColors.emeraldFit,
-                ),
-                label: Text(
-                  'Túi quà (${widget.store.redeemedVouchers.length})',
-                  style: const TextStyle(fontSize: 12),
-                ),
               ),
             ],
           ),
@@ -436,7 +666,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
         ),
         const SizedBox(height: 12),
 
-        // 3 Category Filters (F&B, Dinh dưỡng & Siêu thị, Đồ tập thể thao)
+        // 3 Category Filters
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -444,9 +674,9 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
               Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: ChoiceChip(
-                  label: const Text('Tất cả (8)', style: TextStyle(fontSize: 11)),
+                  label: const Text('Tất cả', style: TextStyle(fontSize: 11)),
                   selected: _selectedCategory == null,
-                  onSelected: (_) => setState(() => _selectedCategory = null),
+                  onSelected: (_) => _selectCategory(null),
                 ),
               ),
               ...VoucherCategory.values.map(
@@ -455,7 +685,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                   child: ChoiceChip(
                     label: Text(cat.label, style: const TextStyle(fontSize: 11)),
                     selected: _selectedCategory == cat,
-                    onSelected: (_) => setState(() => _selectedCategory = cat),
+                    onSelected: (_) => _selectCategory(cat),
                   ),
                 ),
               ),
@@ -464,92 +694,101 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
         ),
         const SizedBox(height: 10),
 
-        // Voucher Cards
-        ...visibleVouchers.map(
-          (v) => Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: FitGoColors.slateBorder),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: v.category == VoucherCategory.fnb
-                        ? FitGoColors.emeraldSoft
-                        : v.category == VoucherCategory.nutritionRetail
-                            ? FitGoColors.orangeSoft
-                            : const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    v.category == VoucherCategory.fnb
-                        ? Icons.local_cafe_outlined
-                        : v.category == VoucherCategory.nutritionRetail
-                            ? Icons.shopping_bag_outlined
-                            : Icons.checkroom_outlined,
-                    color: v.category == VoucherCategory.fnb
-                        ? FitGoColors.emeraldDark
-                        : v.category == VoucherCategory.nutritionRetail
-                            ? FitGoColors.orangeFit
-                            : const Color(0xFF1D4ED8),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${v.brand} • ${v.category.label}',
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: FitGoColors.emeraldDark,
-                        ),
-                      ),
-                      Text(
-                        v.title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12.5,
-                          color: FitGoColors.navyFit,
-                        ),
-                      ),
-                      Text(
-                        v.subtitle,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: FitGoColors.slateMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: () => _openConfirmRedeemDialog(v),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: FitGoColors.orangeFit,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 10,
+        if (widget.store.isLoadingVouchers)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else
+          ...visibleVouchers.map(
+            (v) => Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: FitGoColors.slateBorder),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: v.category == VoucherCategory.fnb
+                          ? FitGoColors.emeraldSoft
+                          : v.category == VoucherCategory.nutritionRetail
+                              ? FitGoColors.orangeSoft
+                              : const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      v.category == VoucherCategory.fnb
+                          ? Icons.local_cafe_outlined
+                          : v.category == VoucherCategory.nutritionRetail
+                              ? Icons.shopping_bag_outlined
+                              : Icons.checkroom_outlined,
+                      color: v.category == VoucherCategory.fnb
+                          ? FitGoColors.emeraldDark
+                          : v.category == VoucherCategory.nutritionRetail
+                              ? FitGoColors.orangeFit
+                              : const Color(0xFF1D4ED8),
                     ),
                   ),
-                  child: Text(
-                    '${v.costPoints} đ',
-                    style: const TextStyle(fontSize: 11.5),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${v.brand} • ${v.category.label} • Còn ${v.stock}',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: FitGoColors.emeraldDark,
+                          ),
+                        ),
+                        Text(
+                          v.title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                            color: FitGoColors.navyFit,
+                          ),
+                        ),
+                        Text(
+                          v.subtitle,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: FitGoColors.slateMuted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: (_isPreviewLoading ||
+                            widget.store.isRedeemingVoucher ||
+                            v.stock <= 0)
+                        ? null
+                        : () => _openConfirmRedeemDialog(v),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: FitGoColors.orangeFit,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 10,
+                      ),
+                    ),
+                    child: Text(
+                      v.stock <= 0 ? 'Hết lượt' : '${v.costPoints} đ',
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
       ],
     );
   }

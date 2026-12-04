@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import '../data/seed_data.dart';
 import '../models/fitgo_models.dart';
 import '../services/fitgo_state_store.dart';
 import '../theme/fitgo_theme.dart';
+import '../widgets/auth_modal.dart';
 
 class ActivationScreen extends StatefulWidget {
   const ActivationScreen({
@@ -20,7 +20,7 @@ class ActivationScreen extends StatefulWidget {
 
 class _ActivationScreenState extends State<ActivationScreen> {
   final TextEditingController _codeController = TextEditingController();
-  B2cPlanOption _selectedB2cPlan = FitGoSeedData.b2cPlans.first;
+  String? _selectedPlanId;
 
   @override
   void dispose() {
@@ -28,28 +28,269 @@ class _ActivationScreenState extends State<ActivationScreen> {
     super.dispose();
   }
 
-  void _activateGymCode() {
-    final error = widget.store.activateGymCode(_codeController.text);
-    if (error != null) {
+  B2cPlanOption get _activePlan {
+    final plans = widget.store.b2cPlans;
+    if (_selectedPlanId != null) {
+      final match = plans.where((p) => p.id == _selectedPlanId);
+      if (match.isNotEmpty) return match.first;
+    }
+    return plans.first;
+  }
+
+  Future<void> _activateGymCode() async {
+    if (widget.store.isActivatingCode) return;
+
+    final res = await widget.store.activateGymCodeRemote(_codeController.text);
+    if (!mounted) return;
+
+    if (!res.success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error),
+          content: Text(res.errorMessage ?? 'Không thể kích hoạt mã phòng gym.'),
           backgroundColor: FitGoColors.orangeFit,
         ),
       );
+      if (res.statusCode == 401) {
+        await showFitGoAuthDialog(context, widget.store);
+      }
       return;
     }
+
+    final bonus = (res.data?['welcomeBonusFitPoints'] as num?)?.toInt() ?? 100;
+    final gymName =
+        ((res.data?['gymPartner'] as Map<String, dynamic>?)?['name'] as String?) ??
+            widget.store.membership.partnerGymName ??
+            'FitGym Q.10';
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Đã mở khóa FitGo Premium B2B2C từ phòng gym đối tác!'),
+      SnackBar(
+        content: Text(
+          'Mở khóa FitGo Premium B2B2C tại $gymName (+$bonus FitPoints chào mừng)!',
+        ),
         backgroundColor: FitGoColors.emeraldFit,
       ),
     );
   }
 
-  void _simulateQrScan() {
-    _codeController.text = 'FITGOGYM26';
-    _activateGymCode();
+  Future<void> _simulateQrScan() async {
+    if (_codeController.text.trim().isEmpty) {
+      _codeController.text = 'FITGOGYM26';
+    }
+    await _activateGymCode();
+  }
+
+  Future<void> _openB2cCheckoutModal(B2cPlanOption plan) async {
+    String selectedProvider = 'MOMO';
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => ListenableBuilder(
+          listenable: widget.store,
+          builder: (ctx, _) {
+            final busy = widget.store.isCheckingOutB2c;
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+              ),
+              title: const Text(
+                'Thanh toán Gói Cá nhân (B2C)',
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15.5,
+                  color: FitGoColors.navyFit,
+                ),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: FitGoColors.orangeSoft,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            size: 16,
+                            color: FitGoColors.orangeFit,
+                          ),
+                          SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Cổng thanh toán giả lập phục vụ Demo MVP (không trừ tiền thật).',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: FitGoColors.navyFit,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: FitGoColors.slateBg,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: FitGoColors.slateBorder),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            plan.name,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              color: FitGoColors.navyFit,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${plan.priceText}${plan.periodText} (${plan.durationDays} ngày)',
+                            style: const TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                              color: FitGoColors.orangeFit,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Chọn cổng thanh toán:',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: FitGoColors.navyFit,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final p in ['MOMO', 'ZALOPAY', 'VNPAY'])
+                          ChoiceChip(
+                            label: Text(
+                              p == 'MOMO'
+                                  ? 'MoMo'
+                                  : p == 'ZALOPAY'
+                                      ? 'ZaloPay'
+                                      : 'VNPAY',
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            selected: selectedProvider == p,
+                            onSelected: busy
+                                ? null
+                                : (_) => setModalState(() => selectedProvider = p),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: busy ? null : () => Navigator.of(ctx).pop(),
+                  child: const Text('Hủy'),
+                ),
+                ElevatedButton(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          final res = await widget.store.checkoutB2cRemote(
+                            plan,
+                            selectedProvider,
+                          );
+                          if (!ctx.mounted) return;
+                          Navigator.of(ctx).pop();
+                          if (!mounted) return;
+                          if (!res.success || res.data == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  res.errorMessage ?? 'Thanh toán thất bại.',
+                                ),
+                                backgroundColor: FitGoColors.orangeFit,
+                              ),
+                            );
+                            if (res.statusCode == 401 && mounted) {
+                              await showFitGoAuthDialog(context, widget.store);
+                            }
+                            return;
+                          }
+                          await _showB2cReceiptDialog(plan, res.data!);
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: FitGoColors.orangeFit,
+                  ),
+                  child: Text(busy ? 'Đang xử lý…' : 'Xác nhận thanh toán'),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showB2cReceiptDialog(
+    B2cPlanOption plan,
+    B2cOrderReceipt receipt,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Row(
+          children: [
+            Icon(Icons.check_circle, color: FitGoColors.emeraldFit),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Kích hoạt Premium B2C Thành công',
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                  color: FitGoColors.navyFit,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Mã đơn: ${receipt.orderCode}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+            const SizedBox(height: 4),
+            Text('Gói: ${plan.name} (${plan.priceText}${plan.periodText})', style: const TextStyle(fontSize: 12)),
+            Text('Cổng thanh toán: ${receipt.paymentProvider}', style: const TextStyle(fontSize: 12)),
+            Text('Thời hạn mở khóa: ${receipt.durationDays} ngày', style: const TextStyle(fontSize: 12)),
+            if (receipt.expiresAtLabel != null)
+              Text('Hiệu lực tới: ${receipt.expiresAtLabel}', style: const TextStyle(fontSize: 12)),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Hoàn tất'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showMedicalDisclaimerDialog() {
@@ -103,8 +344,19 @@ class _ActivationScreenState extends State<ActivationScreen> {
         ),
         actions: [
           ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Tôi đã hiểu'),
+            onPressed: () async {
+              await widget.store.acceptMedicalDisclaimerRemote();
+              if (!ctx.mounted) return;
+              Navigator.of(ctx).pop();
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Đã xác nhận đồng ý Miễn trừ Y khoa & Quyền riêng tư AI.'),
+                  backgroundColor: FitGoColors.emeraldFit,
+                ),
+              );
+            },
+            child: const Text('Tôi đã hiểu & Đồng ý'),
           ),
         ],
       ),
@@ -114,11 +366,12 @@ class _ActivationScreenState extends State<ActivationScreen> {
   @override
   Widget build(BuildContext context) {
     final membership = widget.store.membership;
+    final selectedPlan = _activePlan;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Hero card
+        // Hero card + Account switcher
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
@@ -128,21 +381,54 @@ class _ActivationScreenState extends State<ActivationScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: FitGoColors.emeraldFit.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'Xin chào, ${widget.store.profile.fullName} • Hội viên FitGo',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF34D399),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: FitGoColors.emeraldFit.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        widget.store.isAuthenticated
+                            ? '${widget.store.profile.fullName} • ${widget.store.profile.email}'
+                            : 'Chưa đăng nhập • Chế độ khách',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF34D399),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: () => showFitGoAuthDialog(context, widget.store),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: const Color(0xFF1E293B),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      minimumSize: const Size(0, 28),
+                    ),
+                    child: Text(
+                      widget.store.isAuthenticated ? 'Tài khoản' : 'Đăng nhập',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
               const Text(
@@ -289,7 +575,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
         ),
         const SizedBox(height: 14),
 
-        // T2 BLOCK A: B2B2C GYM SPONSOR CODE (Separated cleanly)
+        // BLOCK A: B2B2C GYM SPONSOR CODE
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -332,7 +618,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
                           ),
                         ),
                         Text(
-                          'Mở khóa chính thức FitGo Premium B2B2C (0đ)',
+                          'Mở khóa FitGo Premium B2B2C (0đ) & nhận +100 FitPoints',
                           style: TextStyle(
                             fontSize: 11,
                             color: FitGoColors.emeraldDark,
@@ -379,7 +665,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
                       controller: _codeController,
                       textCapitalization: TextCapitalization.characters,
                       decoration: InputDecoration(
-                        hintText: 'Nhập mã phòng gym (VD: FITGOGYM26)',
+                        hintText: 'Nhập mã phòng gym (VD: FITGOGYM26)…',
                         hintStyle: const TextStyle(fontSize: 12),
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
@@ -394,14 +680,19 @@ class _ActivationScreenState extends State<ActivationScreen> {
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton(
-                    onPressed: _activateGymCode,
+                    onPressed:
+                        widget.store.isActivatingCode ? null : _activateGymCode,
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 12,
                       ),
                     ),
-                    child: const Text('Kích hoạt'),
+                    child: Text(
+                      widget.store.isActivatingCode
+                          ? 'Đang kiểm tra…'
+                          : 'Kích hoạt',
+                    ),
                   ),
                 ],
               ),
@@ -409,7 +700,8 @@ class _ActivationScreenState extends State<ActivationScreen> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: _simulateQrScan,
+                  onPressed:
+                      widget.store.isActivatingCode ? null : _simulateQrScan,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: FitGoColors.navyFit,
                     side: const BorderSide(color: FitGoColors.slateBorder),
@@ -433,7 +725,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
         ),
         const SizedBox(height: 14),
 
-        // T2 BLOCK B: B2C DIRECT PERSONAL SUBSCRIPTION (79k / 199k / 599k)
+        // BLOCK B: B2C DIRECT PERSONAL SUBSCRIPTION (79k / 199k / 599k)
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -467,7 +759,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
                     ),
                   ),
                   const Text(
-                    'Dùng thử 7 ngày',
+                    'MoMo / ZaloPay / VNPAY',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -487,13 +779,13 @@ class _ActivationScreenState extends State<ActivationScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              ...FitGoSeedData.b2cPlans.map((plan) {
-                final selected = _selectedB2cPlan.id == plan.id;
+              ...widget.store.b2cPlans.map((plan) {
+                final selected = selectedPlan.id == plan.id;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
-                    onTap: () => setState(() => _selectedB2cPlan = plan),
+                    onTap: () => setState(() => _selectedPlanId = plan.id),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -564,23 +856,15 @@ class _ActivationScreenState extends State<ActivationScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () {
-                    widget.store.activateB2cPlan(_selectedB2cPlan);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Đã nâng cấp ${_selectedB2cPlan.name} (${_selectedB2cPlan.priceText}${_selectedB2cPlan.periodText})!',
-                        ),
-                        backgroundColor: FitGoColors.orangeFit,
-                      ),
-                    );
-                  },
+                  onPressed: widget.store.isCheckingOutB2c
+                      ? null
+                      : () => _openB2cCheckoutModal(selectedPlan),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: FitGoColors.orangeFit,
                     padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
                   child: Text(
-                    'Đăng ký ${_selectedB2cPlan.priceText}${_selectedB2cPlan.periodText}',
+                    'Đăng ký ${selectedPlan.priceText}${selectedPlan.periodText}',
                   ),
                 ),
               ),
@@ -600,15 +884,15 @@ class _ActivationScreenState extends State<ActivationScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.privacy_tip_outlined,
                     size: 18,
                     color: FitGoColors.navyFit,
                   ),
-                  SizedBox(width: 6),
-                  Expanded(
+                  const SizedBox(width: 6),
+                  const Expanded(
                     child: Text(
                       'Miễn trừ Y khoa & Cam kết Edge AI',
                       style: TextStyle(
@@ -618,6 +902,25 @@ class _ActivationScreenState extends State<ActivationScreen> {
                       ),
                     ),
                   ),
+                  if (widget.store.medicalDisclaimerAccepted)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: FitGoColors.emeraldSoft,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Text(
+                        'Đã đồng ý',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: FitGoColors.emeraldDark,
+                        ),
+                      ),
+                    ),
                 ],
               ),
               const SizedBox(height: 6),
@@ -637,7 +940,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
                   minimumSize: const Size(0, 28),
                 ),
                 child: const Text(
-                  'Xem chi tiết Tuyên bố Pháp lý & Đạo đức số',
+                  'Xem & xác nhận Tuyên bố Pháp lý & Đạo đức số',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,

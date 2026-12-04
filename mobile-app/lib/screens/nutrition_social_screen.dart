@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import '../data/seed_data.dart';
-import '../models/fitgo_models.dart';
 import '../services/fitgo_state_store.dart';
 import '../theme/fitgo_theme.dart';
 
@@ -12,17 +11,7 @@ class NutritionSocialScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final meal = FitGoSeedData.dinnerSuggestion;
-    final leaderboard = [
-      ...FitGoSeedData.baseLeaderboard,
-      LeaderboardEntry(
-        rank: 3,
-        name: '${store.profile.fullName} (Bạn)',
-        streakDays: store.streakDays,
-        aiAccuracy: store.aiFeedback.accuracyPercent,
-        points: store.fitPoints,
-        isCurrentUser: true,
-      ),
-    ];
+    final leaderboard = store.leaderboardEntries;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -37,9 +26,9 @@ class NutritionSocialScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'Thực đơn món Việt dễ tìm & Bảng xếp hạng kỷ luật tại FitGym Q.10.',
-          style: TextStyle(fontSize: 12, color: FitGoColors.slateMuted),
+        Text(
+          'Thực đơn món Việt dễ tìm & Bảng xếp hạng kỷ luật tại ${store.leaderboardGymName}.',
+          style: const TextStyle(fontSize: 12, color: FitGoColors.slateMuted),
         ),
         const SizedBox(height: 14),
 
@@ -177,7 +166,7 @@ class NutritionSocialScreen extends StatelessWidget {
         ),
         const SizedBox(height: 14),
 
-        // Gym Leaderboard Card
+        // Live Gym Leaderboard Card
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -188,36 +177,55 @@ class NutritionSocialScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.emoji_events_outlined,
-                        color: FitGoColors.orangeFit,
-                        size: 20,
-                      ),
-                      SizedBox(width: 6),
-                      Text(
-                        'BXH Kỷ Luật • FitGym Q.10',
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: FitGoColors.navyFit,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.emoji_events_outlined,
+                          color: FitGoColors.orangeFit,
+                          size: 20,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'BXH Kỷ Luật • ${store.leaderboardGymName}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                              color: FitGoColors.navyFit,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  Text(
-                    'Tuần 48',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: FitGoColors.slateMuted,
+                  IconButton(
+                    onPressed: store.isLoadingLeaderboard
+                        ? null
+                        : () => store.loadLeaderboard(),
+                    tooltip: 'Làm mới bảng xếp hạng',
+                    icon: Icon(
+                      Icons.refresh,
+                      size: 18,
+                      color: store.isLoadingLeaderboard
+                          ? FitGoColors.slateMuted
+                          : FitGoColors.emeraldDark,
                     ),
                   ),
                 ],
+              ),
+              Text(
+                'Nguồn dữ liệu: ${store.leaderboardSource == 'redis' ? 'Redis Cache (Realtime)' : store.leaderboardSource == 'postgres' ? 'PostgreSQL 16' : 'Dự phòng cục bộ'}',
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: FitGoColors.slateMuted,
+                ),
               ),
               const SizedBox(height: 10),
               ...leaderboard.map(
@@ -260,7 +268,9 @@ class NutritionSocialScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              entry.name,
+                              entry.isCurrentUser
+                                  ? '${entry.name} (Bạn)'
+                                  : entry.name,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12.5,
@@ -268,7 +278,7 @@ class NutritionSocialScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Chuỗi ${entry.streakDays} ngày • AI ${entry.aiAccuracy}%',
+                              'Chuỗi ${entry.streakDays} ngày${entry.aiAccuracy > 0 ? ' • AI ${entry.aiAccuracy}%' : ''}',
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: FitGoColors.slateMuted,

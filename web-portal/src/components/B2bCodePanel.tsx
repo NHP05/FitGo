@@ -10,39 +10,66 @@ import {
   KeyRound,
   Plus,
 } from 'lucide-react';
-import { B2B_PLANS } from '@/data/seed';
+import { PARTNER_PLAN_OPTIONS } from '@/lib/api';
 import { B2bMembershipCode } from '@/types/portal';
 
 interface B2bCodePanelProps {
   codes: B2bMembershipCode[];
   lastCreatedCode: B2bMembershipCode | null;
-  onGenerateCode: (planName: string, memberNote: string) => void;
+  isCreating: boolean;
+  onGenerateCode: (
+    planName: string,
+    durationDays: number,
+    memberNote: string,
+  ) => Promise<void>;
   onCopyCode: (code: string) => void;
-  onSimulateActivate: (id: string) => void;
+}
+
+const dateTimeFormatter = new Intl.DateTimeFormat('vi-VN', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function formatTimestamp(iso: string | null): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return dateTimeFormatter.format(d);
 }
 
 export function B2bCodePanel({
   codes,
   lastCreatedCode,
+  isCreating,
   onGenerateCode,
   onCopyCode,
-  onSimulateActivate,
 }: B2bCodePanelProps) {
-  const [selectedPlan, setSelectedPlan] = useState<string>(B2B_PLANS[0]);
+  const [selectedPlanLabel, setSelectedPlanLabel] = useState<string>(
+    PARTNER_PLAN_OPTIONS[0].label,
+  );
   const [memberNote, setMemberNote] = useState<string>('');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'ready' | 'activated'>('all');
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'AVAILABLE' | 'ACTIVATED'
+  >('all');
 
-  const readyCount = codes.filter((c) => c.status === 'ready').length;
-  const activatedCount = codes.filter((c) => c.status === 'activated').length;
+  const readyCount = codes.filter((c) => c.status === 'AVAILABLE').length;
+  const activatedCount = codes.filter((c) => c.status === 'ACTIVATED').length;
   const filteredCodes =
     statusFilter === 'all'
       ? codes
       : codes.filter((c) => c.status === statusFilter);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onGenerateCode(selectedPlan, memberNote);
+    if (isCreating) return;
+    const plan =
+      PARTNER_PLAN_OPTIONS.find((p) => p.label === selectedPlanLabel) ??
+      PARTNER_PLAN_OPTIONS[0];
+    await onGenerateCode(plan.label, plan.durationDays, memberNote);
     setMemberNote('');
   };
 
@@ -64,17 +91,20 @@ export function B2bCodePanel({
           <KeyRound className="w-5 h-5" aria-hidden="true" />
         </div>
         <div>
-          <h2 id="b2b-code-heading" className="font-heading font-bold text-base text-navyFit">
+          <h2
+            id="b2b-code-heading"
+            className="font-heading font-bold text-base text-navyFit"
+          >
             Cấp mã Kích hoạt B2B2C
           </h2>
           <p className="text-xs text-slate-500">
-            Tạo nhanh mã FitGo Premium cho hội viên tại quầy lễ tân
+            Phát hành mã thật lưu PostgreSQL cho hội viên tại quầy lễ tân
           </p>
         </div>
       </div>
 
       {/* Form tạo mã B2B2C */}
-      <form onSubmit={handleSubmit} className="space-y-3 pt-1">
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3 pt-1">
         <div>
           <label
             htmlFor="b2b-plan-select"
@@ -85,13 +115,13 @@ export function B2bCodePanel({
           <select
             id="b2b-plan-select"
             name="planName"
-            value={selectedPlan}
-            onChange={(e) => setSelectedPlan(e.target.value)}
+            value={selectedPlanLabel}
+            onChange={(e) => setSelectedPlanLabel(e.target.value)}
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-slateBg text-navyFit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emeraldFit"
           >
-            {B2B_PLANS.map((plan) => (
-              <option key={plan} value={plan}>
-                {plan}
+            {PARTNER_PLAN_OPTIONS.map((plan) => (
+              <option key={plan.label} value={plan.label}>
+                {plan.label} ({plan.durationDays} ngày)
               </option>
             ))}
           </select>
@@ -118,14 +148,19 @@ export function B2bCodePanel({
 
         <button
           type="submit"
-          className="btn-press w-full py-3 px-4 rounded-xl bg-emeraldFit hover:bg-emerald-600 text-white font-heading font-bold text-xs shadow-sm inline-flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navyFit"
+          disabled={isCreating}
+          className="btn-press w-full py-3 px-4 rounded-xl bg-emeraldFit hover:bg-emerald-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-heading font-bold text-xs shadow-sm inline-flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navyFit"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>Tạo mã kích hoạt B2B2C mới</span>
+          <span>
+            {isCreating
+              ? 'Đang phát hành mã…'
+              : 'Tạo mã kích hoạt B2B2C mới'}
+          </span>
         </button>
       </form>
 
-      {/* T5: Thông báo mã vừa tạo + nút Copy một chạm */}
+      {/* Thông báo mã vừa tạo + nút Copy một chạm */}
       {lastCreatedCode && (
         <div
           role="status"
@@ -134,7 +169,7 @@ export function B2bCodePanel({
         >
           <div className="min-w-0">
             <div className="text-[11px] font-bold text-emerald-800">
-              Đã tạo mã mới — sẵn sàng đưa hội viên nhập tại quầy
+              Đã lưu mã mới vào CSDL — sẵn sàng đưa hội viên nhập tại quầy
             </div>
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
               <code
@@ -144,7 +179,7 @@ export function B2bCodePanel({
                 {lastCreatedCode.code}
               </code>
               <span className="text-[11px] text-slate-600 truncate">
-                {lastCreatedCode.memberNote}
+                {lastCreatedCode.note}
               </span>
             </div>
           </div>
@@ -155,8 +190,11 @@ export function B2bCodePanel({
           >
             {copiedCode === lastCreatedCode.code ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emeraldFit" aria-hidden="true" />
-                <span>Đã sao chép</span>
+                <Check
+                  className="w-3.5 h-3.5 text-emeraldFit"
+                  aria-hidden="true"
+                />
+                <span>Đã chép!</span>
               </>
             ) : (
               <>
@@ -168,7 +206,7 @@ export function B2bCodePanel({
         </div>
       )}
 
-      {/* T5: Phân tách rõ Sẵn sàng (Chưa dùng) vs Đã kích hoạt (Đồng bộ từ API) */}
+      {/* Phân tách rõ Sẵn sàng (Chưa dùng) vs Đã kích hoạt */}
       <div className="pt-3 border-t border-slate-100 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">
@@ -188,9 +226,9 @@ export function B2bCodePanel({
             </button>
             <button
               type="button"
-              onClick={() => setStatusFilter('ready')}
+              onClick={() => setStatusFilter('AVAILABLE')}
               className={`px-2.5 py-1 rounded-lg font-semibold ${
-                statusFilter === 'ready'
+                statusFilter === 'AVAILABLE'
                   ? 'bg-orangeFit text-white'
                   : 'bg-orange-50 text-orange-700 hover:bg-orange-100'
               }`}
@@ -199,9 +237,9 @@ export function B2bCodePanel({
             </button>
             <button
               type="button"
-              onClick={() => setStatusFilter('activated')}
+              onClick={() => setStatusFilter('ACTIVATED')}
               className={`px-2.5 py-1 rounded-lg font-semibold ${
-                statusFilter === 'activated'
+                statusFilter === 'ACTIVATED'
                   ? 'bg-emeraldFit text-white'
                   : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
               }`}
@@ -211,80 +249,93 @@ export function B2bCodePanel({
           </div>
         </div>
 
-        <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-          {filteredCodes.map((item) => {
-            const isReady = item.status === 'ready';
-            const isCopied = copiedCode === item.code;
-            return (
-              <div
-                key={item.id}
-                className="p-3 rounded-2xl bg-slateBg border border-slate-200 flex items-center justify-between gap-2"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <code
-                      translate="no"
-                      className="font-mono font-bold text-xs text-navyFit tabular-nums"
-                    >
-                      {item.code}
-                    </code>
-                    {isReady ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 font-bold text-[10px]">
-                        <Clock className="w-3 h-3" aria-hidden="true" />
-                        Sẵn sàng (Chưa dùng)
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                        <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                        Đã kích hoạt (Đồng bộ từ API)
-                      </span>
+        <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+          {filteredCodes.length === 0 ? (
+            <div className="p-4 rounded-2xl bg-slateBg border border-slate-200 text-center text-xs text-slate-500">
+              Không có mã kích hoạt nào trong bộ lọc hiện tại.
+            </div>
+          ) : (
+            filteredCodes.map((item) => {
+              const isAvailable = item.status === 'AVAILABLE';
+              const isActivated = item.status === 'ACTIVATED';
+              const isCopied = copiedCode === item.code;
+              return (
+                <div
+                  key={item.id}
+                  className="p-3 rounded-2xl bg-slateBg border border-slate-200 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <code
+                        translate="no"
+                        className="font-mono font-bold text-xs text-navyFit tabular-nums"
+                      >
+                        {item.code}
+                      </code>
+                      {isAvailable ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 font-bold text-[10px]">
+                          <Clock className="w-3 h-3" aria-hidden="true" />
+                          Sẵn sàng (Chưa dùng)
+                        </span>
+                      ) : isActivated ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                          <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                          Đã kích hoạt
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px]">
+                          {item.status}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-600 mt-0.5 truncate">
+                      {item.note || item.planName} • {formatTimestamp(item.createdAt)}
+                    </p>
+                    {isActivated && item.activatedBy && (
+                      <p className="text-[11px] font-semibold text-emerald-700 mt-0.5 truncate">
+                        Hội viên: {item.activatedBy.fullName} (
+                        {formatTimestamp(item.activatedAt)})
+                      </p>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-600 mt-0.5 truncate">
-                    {item.memberNote} • {item.createdAt}
-                  </p>
-                </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {isReady && (
-                    <button
-                      type="button"
-                      onClick={() => onSimulateActivate(item.id)}
-                      title="Mô phỏng hội viên vừa kích hoạt mã này trên Mobile App"
-                      className="btn-press px-2 py-1.5 rounded-lg bg-white hover:bg-emerald-50 border border-slate-300 text-[11px] font-semibold text-navyFit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emeraldFit"
-                    >
-                      Đánh dấu đã dùng
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={() => handleCopy(item.code)}
                     aria-label={`Sao chép mã ${item.code}`}
-                    className="btn-press px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-navyFit inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emeraldFit"
+                    className="btn-press shrink-0 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-navyFit inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emeraldFit"
                   >
                     {isCopied ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emeraldFit" aria-hidden="true" />
-                        <span className="text-emeraldFit">Đã chép</span>
+                        <Check
+                          className="w-3.5 h-3.5 text-emerald-700"
+                          aria-hidden="true"
+                        />
+                        <span className="text-emerald-700">Đã chép!</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                        <Copy
+                          className="w-3.5 h-3.5 text-slate-500"
+                          aria-hidden="true"
+                        />
                         <span>Sao chép</span>
                       </>
                     )}
                   </button>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </div>
 
-        {/* Phase 2 transparency note */}
         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2 text-[11px] text-slate-600">
-          <Info className="w-4 h-4 text-navyFit shrink-0 mt-0.5" aria-hidden="true" />
+          <Info
+            className="w-4 h-4 text-navyFit shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
           <span>
-            <strong>Phạm vi hiện tại:</strong> Cổng hỗ trợ cấp &amp; đối soát mã B2B2C. Tính năng CRM tự động nhắc gia hạn gói tập sẽ được bổ sung ở Giai đoạn 2.
+            <strong>Đồng bộ chéo thời gian thực:</strong> Khi hội viên nhập mã trên Mobile App, trạng thái sẽ tự cập nhật sang <strong>Đã kích hoạt</strong> kèm tên hội viên.
           </span>
         </div>
       </div>
