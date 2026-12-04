@@ -4,6 +4,7 @@ import '../models/fitgo_models.dart';
 import '../services/fitgo_state_store.dart';
 import '../theme/fitgo_theme.dart';
 import '../widgets/auth_modal.dart';
+import '../widgets/wireframe_primitives.dart';
 
 class RewardHubScreen extends StatefulWidget {
   const RewardHubScreen({super.key, required this.store});
@@ -26,6 +27,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
   /// Opens Confirmation Dialog with authoritative Before -> After balance from /preview
   Future<void> _openConfirmRedeemDialog(VoucherItem voucher) async {
     if (_isPreviewLoading || widget.store.isRedeemingVoucher) return;
+    final wf = WireframeStyle(widget.store.isWireframeMode);
 
     setState(() => _isPreviewLoading = true);
     final previewRes = await widget.store.previewVoucherRemote(voucher);
@@ -34,11 +36,9 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
 
     if (!previewRes.success || previewRes.data == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            previewRes.errorMessage ?? 'Không thể kiểm tra số dư đổi quà.',
-          ),
-          backgroundColor: FitGoColors.orangeFit,
+        wf.snackBar(
+          previewRes.errorMessage ?? 'Không thể kiểm tra số dư đổi quà.',
+          highFiBg: FitGoColors.orangeFit,
         ),
       );
       if (previewRes.statusCode == 401) {
@@ -53,10 +53,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
           ? 'Ưu đãi ${voucher.brand} hiện đã hết tồn kho.'
           : 'Bạn còn thiếu ${preview.missingPoints} FitPoints để đổi ưu đãi ${voucher.brand}.';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(msg),
-          backgroundColor: FitGoColors.orangeFit,
-        ),
+        wf.snackBar(msg, highFiBg: FitGoColors.orangeFit),
       );
       return;
     }
@@ -67,17 +64,25 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
         listenable: widget.store,
         builder: (ctx, _) {
           final redeeming = widget.store.isRedeemingVoucher;
+          final modalWf = WireframeStyle(widget.store.isWireframeMode);
           return AlertDialog(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
+              side: modalWf.enabled
+                  ? const BorderSide(
+                      color: WireframeColors.dashedBorder,
+                      width: 1.5,
+                    )
+                  : BorderSide.none,
             ),
-            title: const Text(
+            title: Text(
               'Xác nhận đổi E-Voucher',
               style: TextStyle(
-                fontFamily: 'Montserrat',
+                fontFamily: modalWf.headingFont,
+                fontFamilyFallback: modalWf.fallback,
                 fontWeight: FontWeight.w800,
-                fontSize: 16,
-                color: FitGoColors.navyFit,
+                fontSize: 15.5,
+                color: modalWf.ink(FitGoColors.navyFit),
               ),
             ),
             content: Column(
@@ -90,65 +95,74 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                   decoration: BoxDecoration(
                     color: FitGoColors.slateBg,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: FitGoColors.slateBorder),
+                    border: Border.all(
+                      color: modalWf.border(FitGoColors.slateBorder),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         preview.partnerName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: FitGoColors.emeraldDark,
+                          color: modalWf.muted(FitGoColors.emeraldDark),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         preview.title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: FitGoColors.navyFit,
+                          color: modalWf.ink(FitGoColors.navyFit),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Tồn kho còn: ${preview.stock} mã',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
-                          color: FitGoColors.slateMuted,
+                          color: modalWf.muted(FitGoColors.slateMuted),
                         ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 12),
-                Container(
+                WireframeDashedBox(
+                  enabled: modalWf.enabled,
+                  borderRadius: 12,
+                  strokeWidth: 1.4,
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
+                  highFiDecoration: BoxDecoration(
                     color: FitGoColors.orangeSoft,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Số dư FitPoints:',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: FitGoColors.slateText,
+                          color: modalWf.ink(FitGoColors.slateText),
                         ),
                       ),
-                      Text(
-                        '${formatPoints(preview.balanceBefore)} → ${formatPoints(preview.balanceAfter)} FitPoints',
-                        style: const TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                          color: FitGoColors.orangeFit,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                      Flexible(
+                        child: Text(
+                          '${formatPoints(preview.balanceBefore)} → ${formatPoints(preview.balanceAfter)} FitPoints',
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            fontFamily: modalWf.headingFont,
+                            fontFamilyFallback: modalWf.fallback,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12.5,
+                            color: modalWf.ink(FitGoColors.orangeFit),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                     ],
@@ -172,11 +186,9 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                         if (!mounted) return;
                         if (!res.success || res.data == null) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                res.errorMessage ?? 'Đổi voucher thất bại.',
-                              ),
-                              backgroundColor: FitGoColors.orangeFit,
+                            modalWf.snackBar(
+                              res.errorMessage ?? 'Đổi voucher thất bại.',
+                              highFiBg: FitGoColors.orangeFit,
                             ),
                           );
                           return;
@@ -189,8 +201,8 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                         if (!mounted) return;
                         _openQrVoucherDialog(res.data!);
                       },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: FitGoColors.orangeFit,
+                style: modalWf.primaryButtonStyle(
+                  highFiBg: FitGoColors.orangeFit,
                 ),
                 child: Text(redeeming ? 'Đang đổi…' : 'Xác nhận đổi'),
               ),
@@ -203,34 +215,43 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
 
   /// Reopen ANY redeemed voucher QR from My Vouchers
   void _openQrVoucherDialog(RedeemedVoucher redeemed) {
+    final wf = WireframeStyle(widget.store.isWireframeMode);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: wf.enabled
+              ? const BorderSide(color: WireframeColors.dashedBorder, width: 1.5)
+              : BorderSide.none,
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
+            WireframeDashedBox(
+              enabled: wf.enabled,
+              borderRadius: 20,
+              strokeWidth: 1.2,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
+              highFiDecoration: BoxDecoration(
                 color: FitGoColors.emeraldSoft,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.check_circle_outline,
                     size: 14,
-                    color: FitGoColors.emeraldDark,
+                    color: wf.ink(FitGoColors.emeraldDark),
                   ),
                   const SizedBox(width: 5),
                   Text(
                     'Đổi E-Voucher Thành Công (${redeemed.status})',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: FitGoColors.emeraldDark,
+                      color: wf.ink(FitGoColors.emeraldDark),
                     ),
                   ),
                 ],
@@ -240,19 +261,22 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
             Text(
               '${redeemed.voucher.brand} • ${redeemed.voucher.title}',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'Montserrat',
+              style: TextStyle(
+                fontFamily: wf.headingFont,
+                fontFamilyFallback: wf.fallback,
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
-                color: FitGoColors.navyFit,
+                color: wf.ink(FitGoColors.navyFit),
               ),
             ),
             const SizedBox(height: 12),
-            Container(
-              width: 140,
-              height: 140,
+            WireframeDashedBox(
+              enabled: wf.enabled,
+              borderRadius: 18,
+              backgroundColor: Colors.white,
+              strokeWidth: 1.6,
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
+              highFiDecoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
@@ -260,8 +284,15 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                   width: 2,
                 ),
               ),
-              child: CustomPaint(
-                painter: _QrCodeMockPainter(seed: redeemed.qrCodeValue),
+              child: SizedBox(
+                width: 116,
+                height: 116,
+                child: CustomPaint(
+                  painter: _QrCodeMockPainter(
+                    seed: redeemed.qrCodeValue,
+                    wireframe: wf.enabled,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 10),
@@ -270,16 +301,19 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
               decoration: BoxDecoration(
                 color: FitGoColors.slateBg,
                 borderRadius: BorderRadius.circular(10),
+                border: wf.enabled
+                    ? Border.all(color: WireframeColors.cardBorder)
+                    : null,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     'Mã: ${redeemed.displayCode}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 13,
-                      color: FitGoColors.orangeFit,
+                      color: wf.ink(FitGoColors.orangeFit),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -289,16 +323,17 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                         ClipboardData(text: redeemed.displayCode),
                       );
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Đã sao chép mã ${redeemed.displayCode}'),
+                        wf.snackBar(
+                          'Đã sao chép mã ${redeemed.displayCode}',
+                          highFiBg: FitGoColors.navyFit,
                           duration: const Duration(seconds: 2),
                         ),
                       );
                     },
-                    child: const Icon(
+                    child: Icon(
                       Icons.copy_rounded,
                       size: 16,
-                      color: FitGoColors.navyFit,
+                      color: wf.ink(FitGoColors.navyFit),
                     ),
                   ),
                 ],
@@ -307,13 +342,19 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
             const SizedBox(height: 6),
             Text(
               'Đổi lúc: ${redeemed.redeemedAtLabel}',
-              style: const TextStyle(fontSize: 10.5, color: FitGoColors.slateMuted),
+              style: TextStyle(
+                fontSize: 10.5,
+                color: wf.muted(FitGoColors.slateMuted),
+              ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Đưa mã QR cho nhân viên tại quầy đối tác hoặc nhập mã khi đặt đơn.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, color: FitGoColors.slateMuted),
+              style: TextStyle(
+                fontSize: 11,
+                color: wf.muted(FitGoColors.slateMuted),
+              ),
             ),
           ],
         ),
@@ -322,9 +363,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
             width: double.infinity,
             child: ElevatedButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: FitGoColors.navyFit,
-              ),
+              style: wf.primaryButtonStyle(highFiBg: FitGoColors.navyFit),
               child: const Text('Đóng & Tiếp tục tập'),
             ),
           ),
@@ -337,6 +376,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
   Future<void> _openMyVouchersSheet() async {
     await widget.store.loadMyVouchers();
     if (!mounted) return;
+    final wf = WireframeStyle(widget.store.isWireframeMode);
 
     await showModalBottomSheet<void>(
       context: context,
@@ -354,28 +394,32 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
             children: [
               Text(
                 'Túi quà của tôi (${items.length} mã)',
-                style: const TextStyle(
-                  fontFamily: 'Montserrat',
+                style: TextStyle(
+                  fontFamily: wf.headingFont,
+                  fontFamilyFallback: wf.fallback,
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
-                  color: FitGoColors.navyFit,
+                  color: wf.ink(FitGoColors.navyFit),
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Chọn bất kỳ e-voucher nào bên dưới để mở lại mã QR sử dụng.',
-                style: TextStyle(fontSize: 12, color: FitGoColors.slateMuted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: wf.muted(FitGoColors.slateMuted),
+                ),
               ),
               const SizedBox(height: 12),
               if (items.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Center(
                     child: Text(
                       'Bạn chưa đổi e-voucher nào. Hãy chọn ưu đãi bên dưới nhé!',
                       style: TextStyle(
                         fontSize: 12.5,
-                        color: FitGoColors.slateMuted,
+                        color: wf.muted(FitGoColors.slateMuted),
                       ),
                     ),
                   ),
@@ -400,13 +444,15 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                           decoration: BoxDecoration(
                             color: FitGoColors.slateBg,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: FitGoColors.slateBorder),
+                            border: Border.all(
+                              color: wf.border(FitGoColors.slateBorder),
+                            ),
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.qr_code_2,
-                                color: FitGoColors.emeraldFit,
+                                color: wf.accent(FitGoColors.emeraldFit),
                                 size: 28,
                               ),
                               const SizedBox(width: 10),
@@ -416,28 +462,28 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                                   children: [
                                     Text(
                                       '${rv.voucher.brand} • ${rv.displayCode}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 12.5,
-                                        color: FitGoColors.navyFit,
+                                        color: wf.ink(FitGoColors.navyFit),
                                       ),
                                     ),
                                     Text(
                                       '${rv.voucher.title} • ${rv.redeemedAtLabel}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
-                                        color: FitGoColors.slateMuted,
+                                        color: wf.muted(FitGoColors.slateMuted),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              const Text(
+                              Text(
                                 'Mở QR',
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
-                                  color: FitGoColors.orangeFit,
+                                  color: wf.ink(FitGoColors.orangeFit),
                                 ),
                               ),
                             ],
@@ -458,6 +504,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
   Future<void> _openWalletLedgerSheet() async {
     await widget.store.loadWalletTransactions();
     if (!mounted) return;
+    final wf = WireframeStyle(widget.store.isWireframeMode);
 
     await showModalBottomSheet<void>(
       context: context,
@@ -475,26 +522,33 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
             children: [
               Text(
                 'Sổ cái Biến động FitPoints (${txs.length})',
-                style: const TextStyle(
-                  fontFamily: 'Montserrat',
+                style: TextStyle(
+                  fontFamily: wf.headingFont,
+                  fontFamilyFallback: wf.fallback,
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
-                  color: FitGoColors.navyFit,
+                  color: wf.ink(FitGoColors.navyFit),
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Ghi nhận minh bạch số dư Trước → Sau cho mọi giao dịch tập luyện & đổi quà.',
-                style: TextStyle(fontSize: 11.5, color: FitGoColors.slateMuted),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: wf.muted(FitGoColors.slateMuted),
+                ),
               ),
               const SizedBox(height: 12),
               if (txs.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Center(
                     child: Text(
                       'Chưa có giao dịch hoặc đang ở chế độ dự phòng.',
-                      style: TextStyle(fontSize: 12, color: FitGoColors.slateMuted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: wf.muted(FitGoColors.slateMuted),
+                      ),
                     ),
                   ),
                 )
@@ -513,7 +567,9 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                         decoration: BoxDecoration(
                           color: FitGoColors.slateBg,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: FitGoColors.slateBorder),
+                          border: Border.all(
+                            color: wf.border(FitGoColors.slateBorder),
+                          ),
                         ),
                         child: Row(
                           children: [
@@ -523,17 +579,17 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                                 children: [
                                   Text(
                                     tx.description,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: FitGoColors.navyFit,
+                                      color: wf.ink(FitGoColors.navyFit),
                                     ),
                                   ),
                                   Text(
                                     '${tx.createdAtLabel} • ${tx.balanceBefore} → ${tx.balanceAfter} FitPoints',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 10.5,
-                                      color: FitGoColors.slateMuted,
+                                      color: wf.muted(FitGoColors.slateMuted),
                                     ),
                                   ),
                                 ],
@@ -543,12 +599,15 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                             Text(
                               '${isCredit ? '+' : ''}${tx.amount} đ',
                               style: TextStyle(
-                                fontFamily: 'Montserrat',
+                                fontFamily: wf.headingFont,
+                                fontFamilyFallback: wf.fallback,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 12.5,
-                                color: isCredit
-                                    ? FitGoColors.emeraldDark
-                                    : FitGoColors.orangeFit,
+                                color: wf.ink(
+                                  isCredit
+                                      ? FitGoColors.emeraldDark
+                                      : FitGoColors.orangeFit,
+                                ),
                               ),
                             ),
                           ],
@@ -566,6 +625,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final wf = WireframeStyle(widget.store.isWireframeMode);
     final visibleVouchers = _selectedCategory == null
         ? widget.store.vouchers
         : widget.store.vouchers
@@ -576,9 +636,12 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         // FitPoints Wallet Card
-        Container(
+        WireframeDashedBox(
+          enabled: wf.enabled,
+          borderRadius: 24,
+          strokeWidth: 1.8,
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
+          highFiDecoration: BoxDecoration(
             color: FitGoColors.navyFit,
             borderRadius: BorderRadius.circular(24),
             boxShadow: const [
@@ -589,85 +652,104 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Số dư ví thưởng của bạn',
-                        style: TextStyle(fontSize: 11.5, color: Color(0xFFCBD5E1)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Số dư ví thưởng của bạn',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: wf.muted(const Color(0xFFCBD5E1)),
                       ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.monetization_on_rounded,
-                            color: FitGoColors.orangeFit,
-                            size: 22,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.monetization_on_rounded,
+                          color: wf.accent(FitGoColors.orangeFit),
+                          size: 20,
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
                             '${formatPoints(widget.store.fitPoints)} FitPoints',
-                            style: const TextStyle(
-                              fontFamily: 'Montserrat',
+                            style: TextStyle(
+                              fontFamily: wf.headingFont,
+                              fontFamilyFallback: wf.fallback,
                               fontWeight: FontWeight.w800,
-                              fontSize: 20,
-                              color: FitGoColors.orangeFit,
-                              fontFeatures: [FontFeature.tabularFigures()],
+                              fontSize: 18,
+                              color: wf.ink(FitGoColors.orangeFit),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
-                      Text(
-                        'Hôm nay: ${widget.store.dailyEarnedPoints}/${widget.store.dailyCap} FitPoints',
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          color: Color(0xFF94A3B8),
-                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
+                      ],
+                    ),
+                    Text(
+                      'Hôm nay: ${widget.store.dailyEarnedPoints}/${widget.store.dailyCap} FitPoints',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: wf.muted(const Color(0xFF94A3B8)),
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  WireframeDashedBox(
+                    enabled: wf.enabled,
+                    borderRadius: 12,
+                    backgroundColor: Colors.white,
+                    strokeWidth: 1.4,
+                    child: ElevatedButton.icon(
+                      onPressed: _openMyVouchersSheet,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: wf.enabled
+                            ? Colors.transparent
+                            : FitGoColors.navySurface,
+                        foregroundColor:
+                            wf.enabled ? WireframeColors.ink : Colors.white,
+                        elevation: 0,
+                        shadowColor: Colors.transparent,
+                        side: wf.enabled
+                            ? BorderSide.none
+                            : const BorderSide(color: Color(0xFF475569)),
+                      ),
+                      icon: Icon(
+                        Icons.confirmation_number_outlined,
+                        size: 16,
+                        color: wf.accent(FitGoColors.emeraldFit),
+                      ),
+                      label: Text(
+                        'Túi quà (${widget.store.redeemedVouchers.length})',
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                    ),
                   ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      ElevatedButton.icon(
-                        onPressed: _openMyVouchersSheet,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: FitGoColors.navySurface,
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Color(0xFF475569)),
-                        ),
-                        icon: const Icon(
-                          Icons.confirmation_number_outlined,
-                          size: 16,
-                          color: FitGoColors.emeraldFit,
-                        ),
-                        label: Text(
-                          'Túi quà (${widget.store.redeemedVouchers.length})',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      TextButton.icon(
-                        onPressed: _openWalletLedgerSheet,
-                        style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFFCBD5E1),
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          minimumSize: const Size(0, 26),
-                        ),
-                        icon: const Icon(Icons.receipt_long_outlined, size: 14),
-                        label: const Text(
-                          'Lịch sử điểm',
-                          style: TextStyle(fontSize: 11),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 4),
+                  TextButton.icon(
+                    onPressed: _openWalletLedgerSheet,
+                    style: TextButton.styleFrom(
+                      foregroundColor: wf.ink(const Color(0xFFCBD5E1)),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: const Size(0, 26),
+                    ),
+                    icon: const Icon(Icons.receipt_long_outlined, size: 14),
+                    label: const Text(
+                      'Lịch sử điểm',
+                      style: TextStyle(fontSize: 11),
+                    ),
                   ),
                 ],
               ),
@@ -677,9 +759,12 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
         const SizedBox(height: 10),
 
         // Legal Notice: Non-cash + Daily Cap
-        Container(
+        WireframeDashedBox(
+          enabled: wf.enabled,
+          borderRadius: 12,
+          strokeWidth: 1.3,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
+          highFiDecoration: BoxDecoration(
             color: FitGoColors.emeraldSoft,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
@@ -688,40 +773,44 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
           ),
           child: Text(
             'Quy định Reward Hub: FitPoints không quy đổi thành tiền mặt. Áp dụng trần tích điểm ${widget.store.dailyCap} FitPoints/ngày (Daily Cap).',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: FitGoColors.emeraldDark,
+              color: wf.ink(FitGoColors.emeraldDark),
             ),
           ),
         ),
         const SizedBox(height: 12),
 
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Ưu đãi Đối tác Thực tế (B2B)',
-              style: TextStyle(
-                fontFamily: 'Montserrat',
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
-                color: FitGoColors.navyFit,
+            Flexible(
+              child: Text(
+                'Ưu đãi Đối tác Thực tế (B2B)',
+                style: TextStyle(
+                  fontFamily: wf.headingFont,
+                  fontFamilyFallback: wf.fallback,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
+                  color: wf.ink(FitGoColors.navyFit),
+                ),
               ),
             ),
+            const SizedBox(width: 6),
             Text(
               'Đổi mã QR ngay',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: FitGoColors.emeraldDark,
+                color: wf.muted(FitGoColors.emeraldDark),
               ),
             ),
           ],
         ),
         const SizedBox(height: 8),
 
-        // 3 Category Filter Pills (clean horizontal scroll without bulky chip padding)
+        // 3 Category Filter Pills
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -729,6 +818,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
               _CategoryFilterPill(
                 label: 'Tất cả',
                 selected: _selectedCategory == null,
+                isWireframe: wf.enabled,
                 onTap: () => _selectCategory(null),
               ),
               const SizedBox(width: 6),
@@ -738,6 +828,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                   child: _CategoryFilterPill(
                     label: cat.label,
                     selected: _selectedCategory == cat,
+                    isWireframe: wf.enabled,
                     onTap: () => _selectCategory(cat),
                   ),
                 ),
@@ -757,24 +848,22 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
             (v) => Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: const [
+              decoration: wf.cardDecoration(
+                highFiShadow: const [
                   BoxShadow(
                     color: Color(0x080F172A),
                     blurRadius: 6,
                     offset: Offset(0, 2),
                   ),
                 ],
-                border: Border.all(color: FitGoColors.slateBorder),
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
+                  WireframeDashedBox(
+                    enabled: wf.enabled,
+                    borderRadius: 12,
+                    strokeWidth: 1.3,
+                    highFiDecoration: BoxDecoration(
                       color: v.category == VoucherCategory.fnb
                           ? FitGoColors.emeraldSoft
                           : v.category == VoucherCategory.nutritionRetail
@@ -782,17 +871,23 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                               : const Color(0xFFEFF6FF),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(
-                      v.category == VoucherCategory.fnb
-                          ? Icons.local_cafe_outlined
-                          : v.category == VoucherCategory.nutritionRetail
-                              ? Icons.shopping_bag_outlined
-                              : Icons.checkroom_outlined,
-                      color: v.category == VoucherCategory.fnb
-                          ? FitGoColors.emeraldDark
-                          : v.category == VoucherCategory.nutritionRetail
-                              ? FitGoColors.orangeFit
-                              : const Color(0xFF1D4ED8),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Icon(
+                        v.category == VoucherCategory.fnb
+                            ? Icons.local_cafe_outlined
+                            : v.category == VoucherCategory.nutritionRetail
+                                ? Icons.shopping_bag_outlined
+                                : Icons.checkroom_outlined,
+                        color: wf.accent(
+                          v.category == VoucherCategory.fnb
+                              ? FitGoColors.emeraldDark
+                              : v.category == VoucherCategory.nutritionRetail
+                                  ? FitGoColors.orangeFit
+                                  : const Color(0xFF1D4ED8),
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -805,53 +900,66 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
-                            color: v.category == VoucherCategory.fnb
-                                ? FitGoColors.emeraldDark
-                                : v.category == VoucherCategory.nutritionRetail
-                                    ? FitGoColors.orangeFit
-                                    : const Color(0xFF1D4ED8),
+                            color: wf.muted(
+                              v.category == VoucherCategory.fnb
+                                  ? FitGoColors.emeraldDark
+                                  : v.category == VoucherCategory.nutritionRetail
+                                      ? FitGoColors.orangeFit
+                                      : const Color(0xFF1D4ED8),
+                            ),
                           ),
                         ),
                         Text(
                           v.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 12.5,
-                            color: FitGoColors.navyFit,
+                            color: wf.ink(FitGoColors.navyFit),
                           ),
                         ),
                         Text(
                           v.subtitle,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: FitGoColors.slateMuted,
+                            color: wf.muted(FitGoColors.slateMuted),
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  SizedBox(
-                    height: 36,
-                    child: ElevatedButton(
-                      onPressed: (_isPreviewLoading ||
-                              widget.store.isRedeemingVoucher ||
-                              v.stock <= 0)
-                          ? null
-                          : () => _openConfirmRedeemDialog(v),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: FitGoColors.orangeFit,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                  WireframeDashedBox(
+                    enabled: wf.enabled,
+                    borderRadius: 12,
+                    strokeWidth: 1.4,
+                    child: SizedBox(
+                      height: 36,
+                      child: ElevatedButton(
+                        onPressed: (_isPreviewLoading ||
+                                widget.store.isRedeemingVoucher ||
+                                v.stock <= 0)
+                            ? null
+                            : () => _openConfirmRedeemDialog(v),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: wf.enabled
+                              ? Colors.transparent
+                              : FitGoColors.orangeFit,
+                          foregroundColor:
+                              wf.enabled ? WireframeColors.ink : Colors.white,
+                          elevation: 0,
+                          shadowColor: Colors.transparent,
+                          side: BorderSide.none,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        v.stock <= 0 ? 'Hết lượt' : '${v.costPoints} đ',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                        child: Text(
+                          v.stock <= 0 ? 'Hết lượt' : '${v.costPoints} đ',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                     ),
@@ -869,15 +977,29 @@ class _CategoryFilterPill extends StatelessWidget {
   const _CategoryFilterPill({
     required this.label,
     required this.selected,
+    required this.isWireframe,
     required this.onTap,
   });
 
   final String label;
   final bool selected;
+  final bool isWireframe;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final bg = isWireframe
+        ? (selected ? WireframeColors.surface : Colors.white)
+        : (selected ? FitGoColors.navyFit : Colors.white);
+    final borderColor = isWireframe
+        ? (selected
+            ? WireframeColors.ink
+            : WireframeColors.cardBorder)
+        : (selected ? FitGoColors.navyFit : FitGoColors.slateBorder);
+    final fg = isWireframe
+        ? (selected ? WireframeColors.ink : WireframeColors.inkMuted)
+        : (selected ? Colors.white : FitGoColors.slateText);
+
     return Semantics(
       button: true,
       selected: selected,
@@ -889,10 +1011,11 @@ class _CategoryFilterPill extends StatelessWidget {
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: selected ? FitGoColors.navyFit : Colors.white,
+            color: bg,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: selected ? FitGoColors.navyFit : FitGoColors.slateBorder,
+              color: borderColor,
+              width: isWireframe && selected ? 1.5 : 1,
             ),
           ),
           child: Text(
@@ -900,7 +1023,7 @@ class _CategoryFilterPill extends StatelessWidget {
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              color: selected ? Colors.white : FitGoColors.slateText,
+              color: fg,
             ),
           ),
         ),
@@ -910,15 +1033,20 @@ class _CategoryFilterPill extends StatelessWidget {
 }
 
 class _QrCodeMockPainter extends CustomPainter {
-  const _QrCodeMockPainter({required this.seed});
+  const _QrCodeMockPainter({required this.seed, this.wireframe = false});
 
   final String seed;
+  final bool wireframe;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final dark = Paint()..color = FitGoColors.navyFit;
-    final emerald = Paint()..color = FitGoColors.emeraldFit;
-    final orange = Paint()..color = FitGoColors.orangeFit;
+    final dark =
+        Paint()..color = wireframe ? WireframeColors.ink : FitGoColors.navyFit;
+    final emerald = Paint()
+      ..color =
+          wireframe ? WireframeColors.shellBorder : FitGoColors.emeraldFit;
+    final orange = Paint()
+      ..color = wireframe ? WireframeColors.dashedBorder : FitGoColors.orangeFit;
 
     final cell = size.width / 10;
     void corner(double x, double y) {
@@ -958,5 +1086,5 @@ class _QrCodeMockPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _QrCodeMockPainter oldDelegate) =>
-      oldDelegate.seed != seed;
+      oldDelegate.seed != seed || oldDelegate.wireframe != wireframe;
 }

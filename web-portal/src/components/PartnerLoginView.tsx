@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Building2,
   KeyRound,
+  Layers,
   Lock,
   Mail,
   ShieldAlert,
@@ -17,19 +18,23 @@ import { ApiHealthState } from '@/types/portal';
 interface PartnerLoginViewProps {
   apiHealth: ApiHealthState;
   isSubmitting: boolean;
+  isWireframe: boolean;
   errorMessage: string | null;
   onSubmitLogin: (email: string, password: string) => Promise<void>;
   onQuickDemoLogin: () => Promise<void>;
   onRefreshHealth: () => void;
+  onToggleWireframe: () => void;
 }
 
 export function PartnerLoginView({
   apiHealth,
   isSubmitting,
+  isWireframe,
   errorMessage,
   onSubmitLogin,
   onQuickDemoLogin,
   onRefreshHealth,
+  onToggleWireframe,
 }: PartnerLoginViewProps) {
   const [email, setEmail] = useState<string>('partner@fitgymq10.vn');
   const [password, setPassword] = useState<string>('FitGo@2026');
@@ -42,6 +47,24 @@ export function PartnerLoginView({
 
   return (
     <div className="min-h-screen bg-slateBg flex flex-col justify-center items-center px-4 py-10">
+      <div className="w-full max-w-md mb-3 flex justify-end">
+        <button
+          type="button"
+          aria-pressed={isWireframe}
+          onClick={onToggleWireframe}
+          className="btn-press h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-navyFit hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orangeFit"
+        >
+          <Layers
+            className={`w-3.5 h-3.5 shrink-0 ${
+              isWireframe ? 'text-navyFit' : 'text-orangeFit'
+            }`}
+            aria-hidden="true"
+          />
+          <span>
+            {isWireframe ? 'Chế độ: Low-Fi Wireframe' : 'Chế độ: High-Fi UI'}
+          </span>
+        </button>
+      </div>
       <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
         <div className="bg-navyFit text-white p-6 space-y-3">
           <div className="flex items-center justify-between gap-3">

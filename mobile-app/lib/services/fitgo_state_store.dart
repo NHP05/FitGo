@@ -10,6 +10,9 @@ import 'api_client.dart';
 class FitGoStateStore extends ChangeNotifier {
   FitGoStateStore({FitGoApiClient? apiClient})
       : _apiClient = apiClient ?? FitGoApiClient() {
+    if (kIsWeb && Uri.base.queryParameters['mode'] == 'lowfi') {
+      isWireframeMode = true;
+    }
     _resetInternal(notify: false);
     refreshHealth();
   }
@@ -60,6 +63,7 @@ class FitGoStateStore extends ChangeNotifier {
   late AiFeedback aiFeedback;
   late List<RedeemedVoucher> redeemedVouchers;
   late bool medicalDisclaimerAccepted;
+  bool isWireframeMode = false;
   ApiHealthStatus apiHealth = const ApiHealthStatus(
     online: false,
     dbStatus: 'đang kiểm tra…',
@@ -67,6 +71,17 @@ class FitGoStateStore extends ChangeNotifier {
   );
 
   bool get isSimulationMode => aiMode == AiPoseMode.simulation;
+
+  void toggleWireframeMode() {
+    isWireframeMode = !isWireframeMode;
+    notifyListeners();
+  }
+
+  void setWireframeMode(bool enabled) {
+    if (isWireframeMode == enabled) return;
+    isWireframeMode = enabled;
+    notifyListeners();
+  }
 
   void _resetInternal({bool notify = true}) {
     profile = const UserProfile(

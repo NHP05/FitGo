@@ -37,12 +37,17 @@ class _FitGoAppState extends State<FitGoApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'FitGo — Tập có kỷ luật – Nhận quà mỗi ngày',
-      debugShowCheckedModeBanner: false,
-      scrollBehavior: const FitGoScrollBehavior(),
-      theme: FitGoTheme.build(),
-      home: MainShell(store: _store),
+    return ListenableBuilder(
+      listenable: _store,
+      builder: (context, _) => MaterialApp(
+        title: 'FitGo — Tập có kỷ luật – Nhận quà mỗi ngày',
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const FitGoScrollBehavior(),
+        theme: _store.isWireframeMode
+            ? FitGoTheme.wireframeTheme
+            : FitGoTheme.lightTheme,
+        home: MainShell(store: _store),
+      ),
     );
   }
 }

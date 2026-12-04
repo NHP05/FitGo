@@ -34,3 +34,159 @@ html {
     animation: none !important;
   }
 }
+
+/* ========================================================================= */
+/* LOW-FI WIREFRAME MODE OVERRIDES (WCAG >= 4.5:1 Contrast Enforced)         */
+/* ========================================================================= */
+html.wireframe-mode,
+body.wireframe-mode {
+  background-color: #E2E8F0 !important;
+  color: #0F172A !important;
+  font-family: 'Courier New', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+body.wireframe-mode *,
+body.wireframe-mode .font-heading,
+body.wireframe-mode .font-sans {
+  font-family: 'Courier New', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+/* White content cards: flat crisp border, zero shadow */
+body.wireframe-mode .bg-white {
+  background-color: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  box-shadow: none !important;
+}
+
+body.wireframe-mode .bg-slateBg,
+body.wireframe-mode .bg-slate-50,
+body.wireframe-mode .bg-slate-100,
+body.wireframe-mode .bg-slate-200 {
+  background-color: #F1F5F9 !important;
+  background-image: none !important;
+  color: #0F172A !important;
+  box-shadow: none !important;
+}
+
+/* Brand / Dark / Pastel blocks -> Wireframe Dashed Surface (#F1F5F9 + #64748B) */
+body.wireframe-mode header,
+body.wireframe-mode .bg-navyFit,
+body.wireframe-mode .bg-emeraldFit,
+body.wireframe-mode .bg-orangeFit,
+body.wireframe-mode [class*="bg-slate-800"],
+body.wireframe-mode [class*="bg-slate-900"],
+body.wireframe-mode [class*="bg-emerald-"],
+body.wireframe-mode [class*="bg-emeraldFit/"],
+body.wireframe-mode [class*="bg-orange-"],
+body.wireframe-mode [class*="bg-amber-"],
+body.wireframe-mode [class*="bg-blue-"],
+body.wireframe-mode [class*="bg-red-"],
+body.wireframe-mode [class*="bg-sky-"] {
+  background: #F1F5F9 !important;
+  background-image: none !important;
+  color: #0F172A !important;
+  border: 2px dashed #64748B !important;
+  box-shadow: none !important;
+}
+
+body.wireframe-mode header {
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: 2px dashed #64748B !important;
+}
+
+/* Header & hero interactive controls stay crisp on light surface */
+body.wireframe-mode header button,
+body.wireframe-mode header a {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  border: 1.5px dashed #64748B !important;
+  box-shadow: none !important;
+}
+
+body.wireframe-mode header button:hover,
+body.wireframe-mode header a:hover {
+  background: #E2E8F0 !important;
+}
+
+/* Tiny status indicator dots keep clean neutral circle without border */
+body.wireframe-mode .w-2.h-2.rounded-full {
+  background: #475569 !important;
+  border: none !important;
+}
+
+/* Brand Emblem & media grayscale */
+body.wireframe-mode .fitgo-brand-mark {
+  background: #FFFFFF !important;
+  border: 1.5px dashed #64748B !important;
+  box-shadow: none !important;
+}
+
+body.wireframe-mode .fitgo-brand-mark svg,
+body.wireframe-mode img {
+  filter: grayscale(100%) contrast(85%) !important;
+}
+
+/* Enforce WCAG >= 4.5:1 Ink Contrast (zero light text on light wireframe) */
+body.wireframe-mode .text-white,
+body.wireframe-mode .text-navyFit,
+body.wireframe-mode .text-slateText,
+body.wireframe-mode .text-emeraldFit,
+body.wireframe-mode .text-orangeFit,
+body.wireframe-mode [class*="text-emerald-"],
+body.wireframe-mode [class*="text-orange-"],
+body.wireframe-mode [class*="text-sky-"],
+body.wireframe-mode [class*="text-red-"],
+body.wireframe-mode [class*="text-slate-1"],
+body.wireframe-mode [class*="text-slate-2"],
+body.wireframe-mode [class*="text-slate-3"] {
+  color: #0F172A !important;
+}
+
+body.wireframe-mode [class*="text-slate-4"],
+body.wireframe-mode [class*="text-slate-5"],
+body.wireframe-mode [class*="text-slate-6"],
+body.wireframe-mode .text-slate-700 {
+  color: #334155 !important;
+}
+
+body.wireframe-mode svg {
+  color: #0F172A !important;
+}
+
+/* Form inputs & selects */
+body.wireframe-mode input,
+body.wireframe-mode select,
+body.wireframe-mode textarea {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  border: 1px solid #64748B !important;
+}
+
+/* Tables */
+body.wireframe-mode table th {
+  color: #334155 !important;
+  border-bottom: 1.5px dashed #64748B !important;
+}
+
+body.wireframe-mode table td {
+  color: #0F172A !important;
+}
+
+body.wireframe-mode table tbody tr:hover {
+  background-color: #F8FAFC !important;
+}
+
+/* Toasts in Wireframe mode */
+body.wireframe-mode .toast-enter {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  border: 2px dashed #64748B !important;
+  border-left: 4px solid #0F172A !important;
+  box-shadow: none !important;
+}
+
+body.wireframe-mode [class*="shadow"] {
+  box-shadow: none !important;
+}

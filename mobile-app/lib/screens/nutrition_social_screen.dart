@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/seed_data.dart';
 import '../services/fitgo_state_store.dart';
 import '../theme/fitgo_theme.dart';
+import '../widgets/wireframe_primitives.dart';
 
 class NutritionSocialScreen extends StatelessWidget {
   const NutritionSocialScreen({super.key, required this.store});
@@ -12,68 +13,76 @@ class NutritionSocialScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final meal = FitGoSeedData.dinnerSuggestion;
     final leaderboard = store.leaderboardEntries;
+    final wf = WireframeStyle(store.isWireframeMode);
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
+        Text(
           'Dinh dưỡng & Cộng đồng Gym',
           style: TextStyle(
-            fontFamily: 'Montserrat',
+            fontFamily: wf.headingFont,
+            fontFamilyFallback: wf.fallback,
             fontWeight: FontWeight.w800,
-            fontSize: 18,
-            color: FitGoColors.navyFit,
+            fontSize: 17.5,
+            color: wf.ink(FitGoColors.navyFit),
           ),
         ),
         const SizedBox(height: 4),
         Text(
           'Thực đơn món Việt dễ tìm & Bảng xếp hạng kỷ luật tại ${store.leaderboardGymName}.',
-          style: const TextStyle(fontSize: 12, color: FitGoColors.slateMuted),
+          style: TextStyle(
+            fontSize: 12,
+            color: wf.muted(FitGoColors.slateMuted),
+          ),
         ),
         const SizedBox(height: 14),
 
         // Macro Card
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: FitGoColors.cardShadow,
-            border: Border.all(color: FitGoColors.slateBorder),
-          ),
+          decoration: wf.cardDecoration(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.restaurant,
-                        size: 16,
-                        color: FitGoColors.emeraldFit,
-                      ),
-                      SizedBox(width: 6),
-                      Text(
-                        'Mục tiêu Dinh dưỡng hôm nay',
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.5,
-                          color: FitGoColors.navyFit,
+                  Expanded(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.restaurant,
+                          size: 16,
+                          color: wf.accent(FitGoColors.emeraldFit),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Mục tiêu Dinh dưỡng hôm nay',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: wf.headingFont,
+                              fontFamilyFallback: wf.fallback,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              color: wf.ink(FitGoColors.navyFit),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 6),
                   Text(
                     '${formatPoints(store.currentCalories)} / 2.100 kcal',
-                    style: const TextStyle(
-                      fontSize: 12,
+                    style: TextStyle(
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: FitGoColors.emeraldDark,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                      color: wf.ink(FitGoColors.emeraldDark),
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -86,6 +95,7 @@ class NutritionSocialScreen extends StatelessWidget {
                     value: '${store.currentProtein} / 140g',
                     bg: FitGoColors.emeraldSoft,
                     fg: FitGoColors.emeraldDark,
+                    wf: wf,
                   ),
                   const SizedBox(width: 8),
                   _MacroBox(
@@ -93,6 +103,7 @@ class NutritionSocialScreen extends StatelessWidget {
                     value: '${store.currentCarbs} / 220g',
                     bg: FitGoColors.orangeSoft,
                     fg: FitGoColors.orangeFit,
+                    wf: wf,
                   ),
                   const SizedBox(width: 8),
                   _MacroBox(
@@ -100,6 +111,7 @@ class NutritionSocialScreen extends StatelessWidget {
                     value: '${store.currentFat} / 55g',
                     bg: const Color(0xFFEFF6FF),
                     fg: const Color(0xFF1D4ED8),
+                    wf: wf,
                   ),
                 ],
               ),
@@ -109,7 +121,7 @@ class NutritionSocialScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: FitGoColors.slateBg,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: FitGoColors.slateBorder),
+                  border: Border.all(color: wf.border(FitGoColors.slateBorder)),
                 ),
                 child: Row(
                   children: [
@@ -119,56 +131,73 @@ class NutritionSocialScreen extends StatelessWidget {
                         children: [
                           Text(
                             meal.tag,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              color: FitGoColors.orangeFit,
+                              color: wf.ink(FitGoColors.orangeFit),
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             meal.title,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 12.5,
-                              color: FitGoColors.navyFit,
+                              color: wf.ink(FitGoColors.navyFit),
                             ),
                           ),
                           Text(
                             '${meal.calories} kcal • ${meal.proteinGrams}g Protein',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: FitGoColors.slateMuted,
+                              color: wf.muted(FitGoColors.slateMuted),
                             ),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(width: 8),
-                    ElevatedButton(
-                      onPressed: store.mealLogged
-                          ? null
-                          : () {
-                              if (store.logSuggestedMeal()) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
+                    WireframeDashedBox(
+                      enabled: wf.enabled,
+                      borderRadius: 12,
+                      strokeWidth: 1.4,
+                      child: ElevatedButton(
+                        onPressed: store.mealLogged
+                            ? null
+                            : () {
+                                if (store.logSuggestedMeal()) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    wf.snackBar(
                                       'Đã ghi nhận bữa ăn (+520 kcal, +45g Protein)!',
+                                      highFiBg: FitGoColors.emeraldFit,
                                     ),
-                                    backgroundColor: FitGoColors.emeraldFit,
-                                  ),
-                                );
-                              }
-                            },
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 10,
+                                  );
+                                }
+                              },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: wf.enabled
+                              ? Colors.transparent
+                              : FitGoColors.emeraldFit,
+                          foregroundColor:
+                              wf.enabled ? WireframeColors.ink : Colors.white,
+                          disabledBackgroundColor: wf.enabled
+                              ? const Color(0xFFE2E8F0)
+                              : null,
+                          disabledForegroundColor: wf.enabled
+                              ? WireframeColors.dashedBorder
+                              : null,
+                          elevation: 0,
+                          shadowColor: Colors.transparent,
+                          side: BorderSide.none,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 10,
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        store.mealLogged ? 'Đã ghi' : '+ Ghi nhận',
-                        style: const TextStyle(fontSize: 11.5),
+                        child: Text(
+                          store.mealLogged ? 'Đã ghi' : '+ Ghi nhận',
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
                       ),
                     ),
                   ],
@@ -182,12 +211,7 @@ class NutritionSocialScreen extends StatelessWidget {
         // Live Gym Leaderboard Card
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: FitGoColors.cardShadow,
-            border: Border.all(color: FitGoColors.slateBorder),
-          ),
+          decoration: wf.cardDecoration(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -197,9 +221,9 @@ class NutritionSocialScreen extends StatelessWidget {
                   Expanded(
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.emoji_events_outlined,
-                          color: FitGoColors.orangeFit,
+                          color: wf.accent(FitGoColors.orangeFit),
                           size: 20,
                         ),
                         const SizedBox(width: 6),
@@ -208,11 +232,12 @@ class NutritionSocialScreen extends StatelessWidget {
                             'BXH Kỷ Luật • ${store.leaderboardGymName}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontFamily: 'Montserrat',
+                            style: TextStyle(
+                              fontFamily: wf.headingFont,
+                              fontFamilyFallback: wf.fallback,
                               fontWeight: FontWeight.w700,
-                              fontSize: 14,
-                              color: FitGoColors.navyFit,
+                              fontSize: 13.5,
+                              color: wf.ink(FitGoColors.navyFit),
                             ),
                           ),
                         ),
@@ -228,95 +253,120 @@ class NutritionSocialScreen extends StatelessWidget {
                       Icons.refresh,
                       size: 18,
                       color: store.isLoadingLeaderboard
-                          ? FitGoColors.slateMuted
-                          : FitGoColors.emeraldDark,
+                          ? wf.muted(FitGoColors.slateMuted)
+                          : wf.ink(FitGoColors.emeraldDark),
                     ),
                   ),
                 ],
               ),
               Text(
                 'Nguồn dữ liệu: ${store.leaderboardSource == 'redis' ? 'Redis Cache (Realtime)' : store.leaderboardSource == 'postgres' ? 'PostgreSQL 16' : 'Dự phòng cục bộ'}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10.5,
-                  color: FitGoColors.slateMuted,
+                  color: wf.muted(FitGoColors.slateMuted),
                 ),
               ),
               const SizedBox(height: 10),
               ...leaderboard.map(
-                (entry) => Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: entry.isCurrentUser
-                        ? FitGoColors.emeraldSoft
-                        : entry.rank == 1
-                            ? const Color(0xFFFFFBEB)
-                            : FitGoColors.slateBg,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: entry.isCurrentUser
-                          ? FitGoColors.emeraldFit
-                          : entry.rank == 1
-                              ? const Color(0xFFFDE68A)
-                              : FitGoColors.slateBorder,
-                      width: entry.isCurrentUser ? 1.5 : 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 13,
-                        backgroundColor: entry.rank == 1
-                            ? const Color(0xFFF59E0B)
-                            : entry.isCurrentUser
+                (entry) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: WireframeDashedBox(
+                    enabled: wf.enabled && entry.isCurrentUser,
+                    borderRadius: 14,
+                    strokeWidth: 1.5,
+                    padding: const EdgeInsets.all(10),
+                    highFiDecoration: BoxDecoration(
+                      color: wf.enabled
+                          ? FitGoColors.slateBg
+                          : (entry.isCurrentUser
+                              ? FitGoColors.emeraldSoft
+                              : entry.rank == 1
+                                  ? const Color(0xFFFFFBEB)
+                                  : FitGoColors.slateBg),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: wf.enabled
+                            ? WireframeColors.cardBorder
+                            : (entry.isCurrentUser
                                 ? FitGoColors.emeraldFit
-                                : FitGoColors.slateMuted,
-                        child: Text(
-                          '${entry.rank}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                                : entry.rank == 1
+                                    ? const Color(0xFFFDE68A)
+                                    : FitGoColors.slateBorder),
+                        width: entry.isCurrentUser ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: wf.enabled
+                                ? Colors.white
+                                : (entry.rank == 1
+                                    ? const Color(0xFFF59E0B)
+                                    : entry.isCurrentUser
+                                        ? FitGoColors.emeraldFit
+                                        : FitGoColors.slateMuted),
+                            border: wf.enabled
+                                ? Border.all(
+                                    color: WireframeColors.dashedBorder,
+                                  )
+                                : null,
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            '${entry.rank}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: wf.enabled
+                                  ? WireframeColors.ink
+                                  : Colors.white,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                entry.isCurrentUser
+                                    ? '${entry.name} (Bạn)'
+                                    : entry.name,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12.5,
+                                  color: wf.ink(FitGoColors.navyFit),
+                                ),
+                              ),
+                              Text(
+                                'Chuỗi ${entry.streakDays} ngày${entry.aiAccuracy > 0 ? ' • AI ${entry.aiAccuracy}%' : ''}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: wf.muted(FitGoColors.slateMuted),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          '${formatPoints(entry.points)} đ',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                            color: wf.ink(
                               entry.isCurrentUser
-                                  ? '${entry.name} (Bạn)'
-                                  : entry.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12.5,
-                                color: FitGoColors.navyFit,
-                              ),
+                                  ? FitGoColors.emeraldDark
+                                  : FitGoColors.orangeFit,
                             ),
-                            Text(
-                              'Chuỗi ${entry.streakDays} ngày${entry.aiAccuracy > 0 ? ' • AI ${entry.aiAccuracy}%' : ''}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: FitGoColors.slateMuted,
-                              ),
-                            ),
-                          ],
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
-                      ),
-                      Text(
-                        '${formatPoints(entry.points)} đ',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
-                          color: entry.isCurrentUser
-                              ? FitGoColors.emeraldDark
-                              : FitGoColors.orangeFit,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -334,19 +384,24 @@ class _MacroBox extends StatelessWidget {
     required this.value,
     required this.bg,
     required this.fg,
+    required this.wf,
   });
 
   final String label;
   final String value;
   final Color bg;
   final Color fg;
+  final WireframeStyle wf;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Container(
+      child: WireframeDashedBox(
+        enabled: wf.enabled,
+        borderRadius: 12,
+        strokeWidth: 1.3,
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-        decoration: BoxDecoration(
+        highFiDecoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(12),
         ),
@@ -354,10 +409,10 @@ class _MacroBox extends StatelessWidget {
           children: [
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
-                color: FitGoColors.slateMuted,
+                color: wf.muted(FitGoColors.slateMuted),
               ),
             ),
             const SizedBox(height: 2),
@@ -365,10 +420,11 @@ class _MacroBox extends StatelessWidget {
               value,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Montserrat',
+                fontFamily: wf.headingFont,
+                fontFamilyFallback: wf.fallback,
                 fontWeight: FontWeight.w800,
-                fontSize: 12,
-                color: fg,
+                fontSize: 11.5,
+                color: wf.ink(fg),
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),

@@ -17,7 +17,7 @@ export function FitGoBrandMark({ size = 'md' }: FitGoBrandMarkProps) {
 
   return (
     <div
-      className={`${boxClass} bg-slate-900 border border-slate-700 flex items-center justify-center shadow-inner shrink-0`}
+      className={`fitgo-brand-mark ${boxClass} bg-slate-900 border border-slate-700 flex items-center justify-center shadow-inner shrink-0`}
       aria-hidden="true"
     >
       <svg
