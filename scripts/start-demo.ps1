@@ -13,9 +13,21 @@ $mobileDir  = Join-Path $rootDir 'mobile-app'
 $logsDir    = Join-Path $rootDir 'logs'
 $pidFile    = Join-Path $rootDir '.demo-pids.json'
 
-if (Test-Path 'C:\src\flutter\bin\flutter.bat') {
-  if ($env:PATH -notlike '*C:\src\flutter\bin*') {
-    $env:PATH = "C:\src\flutter\bin;$env:PATH"
+if (-not (Get-Command 'flutter' -ErrorAction SilentlyContinue)) {
+  $flutterCandidates = @(
+    $(if ($env:FLUTTER_ROOT) { Join-Path $env:FLUTTER_ROOT 'bin' }),
+    $(if ($env:FLUTTER_HOME) { Join-Path $env:FLUTTER_HOME 'bin' }),
+    (Join-Path $env:USERPROFILE 'flutter\bin'),
+    (Join-Path $env:LOCALAPPDATA 'flutter\bin'),
+    'C:\src\flutter\bin',
+    'C:\flutter\bin',
+    'D:\src\flutter\bin',
+    'D:\flutter\bin'
+  ) | Where-Object { $_ -and (Test-Path (Join-Path $_ 'flutter.bat')) }
+
+  $foundFlutterBin = $flutterCandidates | Select-Object -First 1
+  if ($foundFlutterBin) {
+    $env:PATH = "$foundFlutterBin;$env:PATH"
   }
 }
 
@@ -95,7 +107,7 @@ Write-Step "Bước 1/6: Kiểm tra công cụ & giải phóng cổng 4000, 3000
 Assert-Tool 'node' 'Vui lòng cài đặt Node.js LTS.'
 Assert-Tool 'npm' 'Vui lòng cài đặt npm đi kèm Node.js.'
 if (-not $Fast -or -not (Test-Path (Join-Path $mobileDir 'build\web\index.html'))) {
-  Assert-Tool 'flutter' 'Vui lòng cài Flutter SDK và thêm vào PATH (ví dụ C:\src\flutter\bin).'
+  Assert-Tool 'flutter' 'Vui lòng cài Flutter SDK và thêm thư mục flutter\bin vào PATH (hoặc đặt biến môi trường FLUTTER_ROOT).'
 }
 
 & (Join-Path $PSScriptRoot 'stop-demo.ps1') -Quiet
@@ -219,7 +231,7 @@ if (-not $Fast -or -not (Test-Path $mobileIndex)) {
 }
 
 $mobileProc = Start-Process -FilePath 'node' `
-  -ArgumentList (Join-Path $PSScriptRoot 'serve-mobile-web.mjs') `
+  -ArgumentList 'scripts/serve-mobile-web.mjs' `
   -WorkingDirectory $rootDir `
   -WindowStyle Hidden `
   -RedirectStandardOutput (Join-Path $logsDir 'mobile-web.out.log') `
