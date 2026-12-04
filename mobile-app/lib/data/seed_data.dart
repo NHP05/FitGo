@@ -2,8 +2,8 @@ import '../models/fitgo_models.dart';
 
 class FitGoSeedData {
   static const int initialPoints = 1250;
-  static const int dailyPointsCap = 300;
-  static const int initialDailyEarned = 100;
+  static const int dailyPointsCap = 500;
+  static const int initialDailyEarned = 0;
   static const int initialStreakDays = 6;
 
   static const List<String> validGymCodes = [
@@ -39,39 +39,52 @@ class FitGoSeedData {
   static const List<ExerciseItem> exercises = [
     ExerciseItem(
       id: 'squat',
+      exerciseCode: 'SQUAT',
       orderLabel: '01',
       name: 'Bodyweight Squat',
       targetMuscles: 'Đùi trước & Mông',
       prescription: '3 hiệp × 12 lần',
       targetReps: 12,
-      guideSummary: 'Đặt máy ngang hông cách 1,5–2m, góc nghiêng 45°.',
+      pointsPerRep: 10,
+      guideSummary: 'Đặt máy ngang hông cách 1,5–2m, góc nghiêng 45°, thấy rõ toàn thân.',
+      safetyNote: 'Giữ lưng thẳng tự nhiên, gối mở nhẹ theo mũi chân, không sập gối vào trong.',
     ),
     ExerciseItem(
       id: 'pushup',
+      exerciseCode: 'PUSHUP',
       orderLabel: '02',
       name: 'Standard Push-up',
       targetMuscles: 'Ngực, Vai & Tay sau',
       prescription: '3 hiệp × 10 lần',
       targetReps: 10,
-      guideSummary: 'Đặt máy ngang thân người trên sàn để bắt trọn góc khuỷu tay.',
+      pointsPerRep: 12,
+      guideSummary: 'Đặt máy ngang thân người trên sàn cách 1,5–2m để bắt trọn góc khuỷu tay.',
+      safetyNote: 'Siết cơ bụng, giữ vai – hông – cổ chân thành một đường thẳng, không võng thắt lưng.',
     ),
     ExerciseItem(
       id: 'plank',
+      exerciseCode: 'PLANK',
       orderLabel: '03',
       name: 'Forearm Plank',
       targetMuscles: 'Cơ bụng lõi (Core)',
-      prescription: '3 hiệp × 45 giây',
-      targetReps: 45,
+      prescription: '3 hiệp × 30 giây',
+      targetReps: 30,
+      pointsPerRep: 2,
       guideSummary: 'Đặt máy ngang hông để đo thẳng hàng Vai – Hông – Cổ chân.',
+      safetyNote: 'Không hạ hông quá thấp hoặc đẩy mông quá cao; duy trì nhịp thở đều.',
+      isHoldExercise: true,
     ),
     ExerciseItem(
       id: 'lunge',
+      exerciseCode: 'LUNGE',
       orderLabel: '04',
       name: 'Forward Lunge',
       targetMuscles: 'Đùi trước & Thăng bằng',
       prescription: '3 hiệp × 10 lần/chân',
       targetReps: 10,
-      guideSummary: 'Đặt máy chếch 45° phía trước để theo dõi độ gập gối 90°.',
+      pointsPerRep: 12,
+      guideSummary: 'Đặt máy chếch 45° phía trước cách 1,5–2m để theo dõi độ gập hai gối.',
+      safetyNote: 'Giữ thân trên thẳng đứng, gối trước không vượt quá mũi chân quá mức.',
     ),
   ];
 

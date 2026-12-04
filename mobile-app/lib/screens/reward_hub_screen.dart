@@ -385,7 +385,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                     ),
                   ),
                   Text(
-                    'Hôm nay: ${widget.store.dailyEarnedPoints}/${FitGoSeedData.dailyPointsCap} FitPoints',
+                    'Hôm nay: ${widget.store.dailyEarnedPoints}/${widget.store.dailyCap} FitPoints',
                     style: const TextStyle(
                       fontSize: 10.5,
                       color: Color(0xFF94A3B8),
@@ -425,9 +425,9 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
               color: FitGoColors.emeraldFit.withValues(alpha: 0.4),
             ),
           ),
-          child: const Text(
-            'Quy định Reward Hub: FitPoints không quy đổi thành tiền mặt. Áp dụng trần tích điểm 300 FitPoints/ngày (Daily Cap).',
-            style: TextStyle(
+          child: Text(
+            'Quy định Reward Hub: FitPoints không quy đổi thành tiền mặt. Áp dụng trần tích điểm ${widget.store.dailyCap} FitPoints/ngày (Daily Cap).',
+            style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: FitGoColors.emeraldDark,

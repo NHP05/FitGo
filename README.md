@@ -1,7 +1,7 @@
 # FitGo (CO3027) — *"Tập có kỷ luật – Nhận quà mỗi ngày"*
 
 > **Đồ án môn Thương mại Điện tử (CO3027 — Nhóm G4, ĐH Bách Khoa TP.HCM)**  
-> Trạng thái hiện tại: **Hoàn thành Giai đoạn CV09** (Thiết kế ERD 3NF, PostgreSQL 16 Migration & Seed, NestJS RESTful APIs, Redis Graceful Fallback, Swagger UI, Postman Collection & 15 Test Cases tự động).
+> Trạng thái hiện tại: **Hoàn thành Giai đoạn CV10** (AI Pose Estimation thời gian thực với MediaPipe 33 Landmarks Offline-Ready trên Flutter Web, Engine Sinh cơ học Thuần Dart cho 4 bài tập `SQUAT`/`PUSHUP`/`PLANK`/`LUNGE`, đồng bộ Telemetry CV09 & Daily Cap `500 FitPoints/ngày`).
 
 ---
 
@@ -18,6 +18,8 @@ FitGo/
 │   ├── CV09_DIFFERENTIAL_SECURITY_REVIEW.md
 │   ├── HANDOFF_CV08_TO_CV09.md
 │   ├── HANDOFF_CV09_TO_CV10_CV11.md
+│   ├── CV10_AI_POSE_SPEC.md
+│   ├── HANDOFF_CV10_TO_CV11.md
 │   └── diagrams/
 │       ├── system-architecture.mmd / .svg
 │       └── erd.mmd / .svg
@@ -99,5 +101,5 @@ flutter run -d chrome --web-port=3001
 | :--- | :--- | :--- |
 | **CV08** | Chốt Tech Stack, Sơ đồ Kiến trúc 5 lớp, Docker, Backend/Web/Mobile Skeletons | ✅ **Hoàn thành** |
 | **CV09** | Thiết kế ERD Prisma 11 bảng (3NF), Migration, Seed, 7 nhóm NestJS RESTful APIs, Swagger, Postman & 14 E2E Tests | ✅ **Hoàn thành** |
-| **CV10** | Tích hợp MediaPipe / ML Kit Pose Estimation thực tế (`SQUAT`, `PUSHUP`, `PLANK`, `LUNGE`) | 🔜 Tiếp theo |
-| **CV11** | Kết nối End-to-End Mobile App & Web Portal vào NestJS Backend | ⏳ Chờ CV10 |
+| **CV10** | Tích hợp MediaPipe Pose Landmarker (33 điểm khớp) Offline-Ready trên Flutter Web (`SQUAT`, `PUSHUP`, `PLANK`, `LUNGE`) & đồng bộ telemetry CV09 | ✅ **Hoàn thành** |
+| **CV11** | Kết nối End-to-End Mobile App & Web Portal vào NestJS Backend | 🔜 Tiếp theo |
