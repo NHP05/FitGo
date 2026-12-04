@@ -1,6 +1,7 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// FitGo Brand Guidelines & Design System
+/// FitGo Brand Guidelines & Design System Tokens
 class FitGoColors {
   static const Color emeraldFit = Color(0xFF10B981);
   static const Color emeraldDark = Color(0xFF059669);
@@ -16,6 +17,50 @@ class FitGoColors {
   static const Color slateText = Color(0xFF1E293B);
   static const Color slateMuted = Color(0xFF64748B);
   static const Color slateBorder = Color(0xFFE2E8F0);
+  static const Color slateInputBorder = Color(0xFFCBD5E1);
+
+  static const List<BoxShadow> cardShadow = [
+    BoxShadow(
+      color: Color(0x0A0F172A),
+      blurRadius: 8,
+      offset: Offset(0, 2),
+    ),
+  ];
+}
+
+/// Formats integer FitPoints with Vietnamese thousands separator (e.g. 1.250).
+String formatPoints(int value) {
+  final str = value.abs().toString();
+  final buf = StringBuffer();
+  for (int i = 0; i < str.length; i++) {
+    final posFromRight = str.length - i;
+    if (i > 0 && posFromRight % 3 == 0) {
+      buf.write('.');
+    }
+    buf.write(str[i]);
+  }
+  return value < 0 ? '-$buf' : buf.toString();
+}
+
+/// Clean mobile scroll behavior on Flutter Web (no bulky desktop scrollbar).
+class FitGoScrollBehavior extends MaterialScrollBehavior {
+  const FitGoScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+      };
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
 }
 
 class FitGoTheme {
@@ -69,12 +114,63 @@ class FitGoTheme {
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(
             fontFamily: 'Montserrat',
             fontWeight: FontWeight.w700,
-            fontSize: 13,
+            fontSize: 12.5,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: FitGoColors.navyFit,
+          side: const BorderSide(color: FitGoColors.slateBorder),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontWeight: FontWeight.w600,
+            fontSize: 12,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+            color: FitGoColors.slateInputBorder,
+            width: 1,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+            color: FitGoColors.emeraldFit,
+            width: 1.5,
+          ),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+            color: FitGoColors.slateInputBorder,
+            width: 1,
           ),
         ),
       ),

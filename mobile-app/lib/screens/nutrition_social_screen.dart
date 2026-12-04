@@ -37,14 +37,8 @@ class NutritionSocialScreen extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0A0F172A),
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: FitGoColors.cardShadow,
             border: Border.all(color: FitGoColors.slateBorder),
           ),
           child: Column(
@@ -74,7 +68,7 @@ class NutritionSocialScreen extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    '${store.currentCalories} / 2.100 kcal',
+                    '${formatPoints(store.currentCalories)} / 2.100 kcal',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -190,14 +184,8 @@ class NutritionSocialScreen extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0A0F172A),
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: FitGoColors.cardShadow,
             border: Border.all(color: FitGoColors.slateBorder),
           ),
           child: Column(
@@ -318,7 +306,7 @@ class NutritionSocialScreen extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${entry.points} FitPoints',
+                        '${formatPoints(entry.points)} đ',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 12,
