@@ -9,11 +9,11 @@ export class HealthController {
 
   @Get()
   @ApiOperation({
-    summary: 'Kiểm tra sức khỏe Backend API, PostgreSQL & Redis (Graceful)',
+    summary: 'Kiểm tra kết nối thực tế PostgreSQL (SELECT 1) và Redis (PING)',
   })
   @ApiResponse({
     status: 200,
-    description: 'Trả về thông tin stack chuẩn và trạng thái kết nối hạ tầng.',
+    description: 'Trả về thông tin stack chuẩn và trạng thái DB/Redis.',
   })
   async getHealth(): Promise<HealthResponse> {
     return this.healthService.check();

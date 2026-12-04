@@ -1,0 +1,166 @@
+erDiagram
+    USERS ||--o| WALLETS : "1-1 owns FitPoints"
+    USERS }o--o| GYM_PARTNERS : "N-1 home gym"
+    USERS ||--o{ GYM_PARTNERS : "1-N manages"
+    USERS ||--o{ MEMBERSHIP_CODES : "1-N activates"
+    USERS ||--o{ WORKOUT_SESSIONS : "1-N trains"
+    USERS ||--o{ AI_LOGS : "1-N logs telemetry"
+    USERS ||--o{ VOUCHER_REDEMPTIONS : "1-N redeems"
+    USERS ||--o{ SUBSCRIPTION_ORDERS : "1-N subscribes B2C"
+
+    GYM_PARTNERS ||--o{ MEMBERSHIP_CODES : "1-N issues B2B2C"
+    GYM_PARTNERS ||--o{ WORKOUT_SESSIONS : "1-N hosts"
+    GYM_PARTNERS ||--o{ VOUCHER_REDEMPTIONS : "1-N reconciles B2B"
+
+    EXERCISES ||--o{ AI_LOGS : "1-N defines metric"
+    WORKOUT_SESSIONS ||--o{ AI_LOGS : "1-N captures telemetry"
+
+    WALLETS ||--o{ WALLET_TRANSACTIONS : "1-N immutable ledger"
+    VOUCHERS ||--o{ VOUCHER_REDEMPTIONS : "1-N redeemed as"
+
+    USERS {
+        text id PK
+        varchar email UK
+        varchar password_hash
+        varchar full_name
+        enum role "MEMBER | GYM_PARTNER | ADMIN"
+        enum membership_tier "FREE | PREMIUM_B2B2C | PREMIUM_B2C"
+        timestamp membership_expires_at
+        text home_gym_id FK
+        int streak_days
+        int longest_streak
+        timestamp last_workout_date
+        varchar fitness_goal
+        enum experience_level
+        int sessions_per_week
+        int height_cm
+        decimal weight_kg
+        boolean medical_disclaimer_accepted
+        timestamp medical_disclaimer_accepted_at
+        boolean profile_completed
+    }
+
+    GYM_PARTNERS {
+        text id PK
+        text owner_user_id FK
+        varchar code_prefix UK
+        varchar name
+        varchar address
+        varchar district
+        enum partner_tier "PILOT | STANDARD | PRO"
+        int member_quota
+        enum status "ACTIVE | SUSPENDED"
+    }
+
+    MEMBERSHIP_CODES {
+        text id PK
+        varchar code UK
+        text gym_partner_id FK
+        varchar plan_name
+        int duration_days
+        int bonus_fit_points
+        enum status "AVAILABLE | ACTIVATED | EXPIRED | REVOKED"
+        varchar note
+        text activated_by_user_id FK
+        timestamp activated_at
+        timestamp expires_at
+    }
+
+    EXERCISES {
+        text id PK
+        varchar code UK "SQUAT | PUSHUP | PLANK | LUNGE"
+        varchar name
+        varchar target_muscles
+        enum difficulty
+        varchar prescription
+        int target_reps
+        int points_per_rep
+        int base_reward_points
+        boolean is_active
+    }
+
+    WORKOUT_SESSIONS {
+        text id PK
+        text user_id FK
+        text gym_partner_id FK
+        varchar title
+        int duration_sec
+        int total_reps
+        int fit_points_earned
+        boolean is_sample_plan
+        enum status "IN_PROGRESS | COMPLETED | CANCELLED"
+        timestamp completed_at
+    }
+
+    AI_LOGS {
+        text id PK
+        text workout_session_id FK
+        text user_id FK
+        text exercise_id FK
+        varchar exercise_code
+        int rep_count
+        float accuracy_score
+        jsonb posture_errors
+        int avg_inference_ms
+        varchar client_platform
+        timestamp created_at
+    }
+
+    WALLETS {
+        text id PK
+        text user_id UK
+        int balance_fit_points "CHECK >= 0"
+        int lifetime_earned
+        int lifetime_spent
+        timestamp updated_at
+    }
+
+    WALLET_TRANSACTIONS {
+        text id PK
+        text wallet_id FK
+        enum type "WORKOUT_REWARD | STREAK_BONUS | VOUCHER_REDEEM | ADMIN_ADJUST"
+        int amount
+        int balance_before
+        int balance_after
+        varchar reference_id
+        varchar description
+        timestamp created_at
+    }
+
+    VOUCHERS {
+        text id PK
+        varchar code UK
+        enum category "F_AND_B | NUTRITION_MART | APPAREL"
+        varchar partner_name
+        varchar title
+        int cost_fit_points "CHECK > 0"
+        int stock "CHECK >= 0"
+        boolean is_active
+        timestamp valid_until
+    }
+
+    VOUCHER_REDEMPTIONS {
+        text id PK
+        varchar redemption_code UK
+        varchar qr_payload
+        text user_id FK
+        text voucher_id FK
+        text gym_partner_id FK
+        int cost_fit_points
+        int balance_before
+        int balance_after
+        enum status "ISSUED | USED | EXPIRED"
+        timestamp redeemed_at
+    }
+
+    SUBSCRIPTION_ORDERS {
+        text id PK
+        varchar order_code UK
+        text user_id FK
+        enum plan_code "MONTHLY_79K | QUARTERLY_199K | YEARLY_599K"
+        int amount_vnd
+        int duration_days
+        enum payment_provider "MOMO | ZALOPAY | VNPAY"
+        enum status "PENDING | PAID | FAILED"
+        timestamp paid_at
+    }

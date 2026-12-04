@@ -1,6 +1,4 @@
-// FitGo (CO3027) — Prisma Schema Placeholder (CV08)
-// Planned CV09 Entities:
-//   User, GymPartner, MembershipCode, WorkoutSession, AiLog, Wallet, Voucher, Redemption
+// FitGo Core PostgreSQL 16 Schema (3NF)
 
 generator client {
   provider = "prisma-client-js"
@@ -9,4 +7,338 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// ==================== ENUMS ====================
+
+enum UserRole {
+  MEMBER
+  GYM_PARTNER
+  ADMIN
+}
+
+enum MembershipTier {
+  FREE
+  PREMIUM_B2B2C
+  PREMIUM_B2C
+}
+
+enum ExperienceLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum GymPartnerTier {
+  PILOT
+  STANDARD
+  PRO
+}
+
+enum GymPartnerStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum MembershipCodeStatus {
+  AVAILABLE
+  ACTIVATED
+  EXPIRED
+  REVOKED
+}
+
+enum WorkoutSessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum WalletTransactionType {
+  WORKOUT_REWARD
+  STREAK_BONUS
+  VOUCHER_REDEEM
+  ADMIN_ADJUST
+}
+
+enum VoucherCategory {
+  F_AND_B
+  NUTRITION_MART
+  APPAREL
+}
+
+enum VoucherRedemptionStatus {
+  ISSUED
+  USED
+  EXPIRED
+}
+
+enum B2cPlanCode {
+  MONTHLY_79K
+  QUARTERLY_199K
+  YEARLY_599K
+}
+
+enum PaymentProvider {
+  MOMO
+  ZALOPAY
+  VNPAY
+}
+
+enum SubscriptionOrderStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+// ==================== MODELS ====================
+
+model User {
+  id                          String          @id @default(cuid())
+  email                       String          @unique @db.VarChar(150)
+  passwordHash                String          @map("password_hash") @db.VarChar(255)
+  fullName                    String          @map("full_name") @db.VarChar(120)
+  role                        UserRole        @default(MEMBER)
+  membershipTier              MembershipTier  @default(FREE) @map("membership_tier")
+  membershipExpiresAt         DateTime?       @map("membership_expires_at")
+  homeGymId                   String?         @map("home_gym_id")
+  streakDays                  Int             @default(0) @map("streak_days")
+  longestStreak               Int             @default(0) @map("longest_streak")
+  lastWorkoutDate             DateTime?       @map("last_workout_date")
+  fitnessGoal                 String?         @map("fitness_goal") @db.VarChar(120)
+  experienceLevel             ExperienceLevel @default(BEGINNER) @map("experience_level")
+  sessionsPerWeek             Int             @default(3) @map("sessions_per_week")
+  heightCm                    Int?            @map("height_cm")
+  weightKg                    Decimal?        @map("weight_kg") @db.Decimal(5, 2)
+  medicalDisclaimerAccepted   Boolean         @default(false) @map("medical_disclaimer_accepted")
+  medicalDisclaimerAcceptedAt DateTime?       @map("medical_disclaimer_accepted_at")
+  profileCompleted            Boolean         @default(false) @map("profile_completed")
+  isActive                    Boolean         @default(true) @map("is_active")
+  createdAt                   DateTime        @default(now()) @map("created_at")
+  updatedAt                   DateTime        @updatedAt @map("updated_at")
+
+  homeGym            GymPartner?         @relation("HomeGymMembers", fields: [homeGymId], references: [id], onDelete: SetNull)
+  ownedGyms          GymPartner[]        @relation("GymPartnerOwner")
+  activatedCodes     MembershipCode[]    @relation("CodeActivator")
+  workoutSessions    WorkoutSession[]
+  aiLogs             AiLog[]
+  wallet             Wallet?
+  voucherRedemptions VoucherRedemption[]
+  subscriptionOrders SubscriptionOrder[]
+
+  @@index([homeGymId, streakDays])
+  @@index([role])
+  @@map("users")
+}
+
+model GymPartner {
+  id          String           @id @default(cuid())
+  ownerUserId String?          @map("owner_user_id")
+  codePrefix  String           @unique @map("code_prefix") @db.VarChar(20)
+  name        String           @db.VarChar(150)
+  address     String           @db.VarChar(255)
+  district    String           @db.VarChar(80)
+  partnerTier GymPartnerTier   @default(PILOT) @map("partner_tier")
+  memberQuota Int              @default(500) @map("member_quota")
+  status      GymPartnerStatus @default(ACTIVE)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  owner              User?               @relation("GymPartnerOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  homeMembers        User[]              @relation("HomeGymMembers")
+  membershipCodes    MembershipCode[]
+  workoutSessions    WorkoutSession[]
+  voucherRedemptions VoucherRedemption[]
+
+  @@index([ownerUserId])
+  @@index([status])
+  @@map("gym_partners")
+}
+
+model MembershipCode {
+  id                String               @id @default(cuid())
+  code              String               @unique @db.VarChar(40)
+  gymPartnerId      String               @map("gym_partner_id")
+  planName          String               @default("FitGo Premium B2B2C") @map("plan_name") @db.VarChar(120)
+  durationDays      Int                  @default(90) @map("duration_days")
+  bonusFitPoints    Int                  @default(100) @map("bonus_fit_points")
+  status            MembershipCodeStatus @default(AVAILABLE)
+  note              String?              @db.VarChar(255)
+  activatedByUserId String?              @map("activated_by_user_id")
+  activatedAt       DateTime?            @map("activated_at")
+  expiresAt         DateTime?            @map("expires_at")
+  createdAt         DateTime             @default(now()) @map("created_at")
+
+  gymPartner  GymPartner @relation(fields: [gymPartnerId], references: [id], onDelete: Restrict)
+  activatedBy User?      @relation("CodeActivator", fields: [activatedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([gymPartnerId, status])
+  @@index([activatedByUserId])
+  @@map("membership_codes")
+}
+
+model Exercise {
+  id               String          @id @default(cuid())
+  code             String          @unique @db.VarChar(40)
+  name             String          @db.VarChar(120)
+  targetMuscles    String          @map("target_muscles") @db.VarChar(120)
+  difficulty       ExperienceLevel @default(BEGINNER)
+  prescription     String          @db.VarChar(80)
+  targetReps       Int             @default(12) @map("target_reps")
+  pointsPerRep     Int             @default(10) @map("points_per_rep")
+  baseRewardPoints Int             @default(50) @map("base_reward_points")
+  guideSummary     String          @map("guide_summary") @db.Text
+  safetyNote       String          @map("safety_note") @db.Text
+  isActive         Boolean         @default(true) @map("is_active")
+  sortOrder        Int             @default(1) @map("sort_order")
+  createdAt        DateTime        @default(now()) @map("created_at")
+
+  aiLogs AiLog[]
+
+  @@index([isActive, sortOrder])
+  @@map("exercises")
+}
+
+model WorkoutSession {
+  id              String               @id @default(cuid())
+  userId          String               @map("user_id")
+  gymPartnerId    String?              @map("gym_partner_id")
+  title           String               @db.VarChar(150)
+  durationSec     Int                  @default(0) @map("duration_sec")
+  totalReps       Int                  @default(0) @map("total_reps")
+  fitPointsEarned Int                  @default(0) @map("fit_points_earned")
+  isSamplePlan    Boolean              @default(true) @map("is_sample_plan")
+  status          WorkoutSessionStatus @default(COMPLETED)
+  startedAt       DateTime             @default(now()) @map("started_at")
+  completedAt     DateTime?            @map("completed_at")
+  createdAt       DateTime             @default(now()) @map("created_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gymPartner GymPartner? @relation(fields: [gymPartnerId], references: [id], onDelete: SetNull)
+  aiLogs     AiLog[]
+
+  @@index([userId, completedAt])
+  @@index([gymPartnerId, completedAt])
+  @@map("workout_sessions")
+}
+
+// Privacy-preserving Edge AI telemetry log (never stores video frames or face imagery)
+model AiLog {
+  id               String   @id @default(cuid())
+  workoutSessionId String   @map("workout_session_id")
+  userId           String   @map("user_id")
+  exerciseId       String?  @map("exercise_id")
+  exerciseCode     String   @map("exercise_code") @db.VarChar(40)
+  repCount         Int      @default(0) @map("rep_count")
+  accuracyScore    Float    @default(0) @map("accuracy_score")
+  postureErrors    Json     @default("[]") @map("posture_errors")
+  avgInferenceMs   Int      @default(28) @map("avg_inference_ms")
+  clientPlatform   String   @default("flutter-web") @map("client_platform") @db.VarChar(40)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  workoutSession WorkoutSession @relation(fields: [workoutSessionId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise       Exercise?      @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
+
+  @@index([workoutSessionId])
+  @@index([userId, createdAt])
+  @@index([exerciseCode])
+  @@map("ai_logs")
+}
+
+model Wallet {
+  id               String   @id @default(cuid())
+  userId           String   @unique @map("user_id")
+  balanceFitPoints Int      @default(0) @map("balance_fit_points")
+  lifetimeEarned   Int      @default(0) @map("lifetime_earned")
+  lifetimeSpent    Int      @default(0) @map("lifetime_spent")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions WalletTransaction[]
+
+  @@map("wallets")
+}
+
+model WalletTransaction {
+  id            String                @id @default(cuid())
+  walletId      String                @map("wallet_id")
+  type          WalletTransactionType
+  amount        Int
+  balanceBefore Int                   @map("balance_before")
+  balanceAfter  Int                   @map("balance_after")
+  referenceId   String?               @map("reference_id") @db.VarChar(80)
+  description   String                @db.VarChar(255)
+  createdAt     DateTime              @default(now()) @map("created_at")
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@index([walletId, createdAt])
+  @@index([type, createdAt])
+  @@map("wallet_transactions")
+}
+
+model Voucher {
+  id            String          @id @default(cuid())
+  code          String          @unique @db.VarChar(40)
+  category      VoucherCategory
+  partnerName   String          @map("partner_name") @db.VarChar(100)
+  title         String          @db.VarChar(180)
+  description   String?         @db.Text
+  discountLabel String?         @map("discount_label") @db.VarChar(80)
+  costFitPoints Int             @map("cost_fit_points")
+  stock         Int             @default(100)
+  isActive      Boolean         @default(true) @map("is_active")
+  validUntil    DateTime?       @map("valid_until")
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+
+  redemptions VoucherRedemption[]
+
+  @@index([category, isActive])
+  @@map("vouchers")
+}
+
+model VoucherRedemption {
+  id             String                  @id @default(cuid())
+  redemptionCode String                  @unique @map("redemption_code") @db.VarChar(40)
+  qrPayload      String                  @map("qr_payload") @db.VarChar(255)
+  userId         String                  @map("user_id")
+  voucherId      String                  @map("voucher_id")
+  gymPartnerId   String?                 @map("gym_partner_id")
+  costFitPoints  Int                     @map("cost_fit_points")
+  balanceBefore  Int                     @map("balance_before")
+  balanceAfter   Int                     @map("balance_after")
+  status         VoucherRedemptionStatus @default(ISSUED)
+  redeemedAt     DateTime                @default(now()) @map("redeemed_at")
+  usedAt         DateTime?               @map("used_at")
+  expiresAt      DateTime?               @map("expires_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  voucher    Voucher     @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  gymPartner GymPartner? @relation(fields: [gymPartnerId], references: [id], onDelete: SetNull)
+
+  @@index([userId, redeemedAt])
+  @@index([gymPartnerId, redeemedAt])
+  @@index([voucherId])
+  @@index([status])
+  @@map("voucher_redemptions")
+}
+
+model SubscriptionOrder {
+  id              String                  @id @default(cuid())
+  orderCode       String                  @unique @map("order_code") @db.VarChar(40)
+  userId          String                  @map("user_id")
+  planCode        B2cPlanCode             @map("plan_code")
+  amountVnd       Int                     @map("amount_vnd")
+  durationDays    Int                     @map("duration_days")
+  paymentProvider PaymentProvider         @map("payment_provider")
+  status          SubscriptionOrderStatus @default(PAID)
+  paidAt          DateTime?               @map("paid_at")
+  createdAt       DateTime                @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("subscription_orders")
 }

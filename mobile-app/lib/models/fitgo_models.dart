@@ -4,6 +4,12 @@ enum MembershipTier {
   b2cPersonal,
 }
 
+enum AiPoseMode {
+  camera,
+  video,
+  simulation,
+}
+
 enum VoucherCategory {
   fnb,
   nutritionRetail,
@@ -96,21 +102,29 @@ class B2cPlanOption {
 class ExerciseItem {
   const ExerciseItem({
     required this.id,
+    required this.exerciseCode,
     required this.orderLabel,
     required this.name,
     required this.targetMuscles,
     required this.prescription,
     required this.targetReps,
+    required this.pointsPerRep,
     required this.guideSummary,
+    required this.safetyNote,
+    this.isHoldExercise = false,
   });
 
   final String id;
+  final String exerciseCode;
   final String orderLabel;
   final String name;
   final String targetMuscles;
   final String prescription;
   final int targetReps;
+  final int pointsPerRep;
   final String guideSummary;
+  final String safetyNote;
+  final bool isHoldExercise;
 }
 
 class AiFeedback {
@@ -127,6 +141,44 @@ class AiFeedback {
   final String kneeAngleLabel;
   final String backAngleLabel;
   final int accuracyPercent;
+}
+
+class WorkoutSubmissionResult {
+  const WorkoutSubmissionResult({
+    required this.syncedToBackend,
+    required this.statusMessage,
+    required this.exerciseCode,
+    required this.repCount,
+    required this.accuracyScore,
+    required this.postureErrors,
+    required this.pointsAwarded,
+    required this.rawPoints,
+    required this.multiplier,
+    required this.capped,
+    required this.dailyEarned,
+    required this.dailyCap,
+    required this.remainingDailyCap,
+    required this.streakDays,
+    required this.walletBalance,
+    required this.payloadByteSize,
+  });
+
+  final bool syncedToBackend;
+  final String statusMessage;
+  final String exerciseCode;
+  final int repCount;
+  final double accuracyScore;
+  final List<String> postureErrors;
+  final int pointsAwarded;
+  final int rawPoints;
+  final int multiplier;
+  final bool capped;
+  final int dailyEarned;
+  final int dailyCap;
+  final int remainingDailyCap;
+  final int streakDays;
+  final int walletBalance;
+  final int payloadByteSize;
 }
 
 class VoucherItem {

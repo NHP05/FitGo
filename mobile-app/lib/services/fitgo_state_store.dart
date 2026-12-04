@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
+import '../ai/exercise_analyzers.dart';
+import '../ai/workout_session_tracker.dart';
 import '../data/seed_data.dart';
 import '../models/fitgo_models.dart';
 import 'api_client.dart';
@@ -16,6 +20,7 @@ class FitGoStateStore extends ChangeNotifier {
   late MembershipStatus membership;
   late int fitPoints;
   late int dailyEarnedPoints;
+  late int dailyCap;
   late int streakDays;
   late int currentCalories;
   late int currentProtein;
@@ -26,7 +31,10 @@ class FitGoStateStore extends ChangeNotifier {
   late ExerciseItem selectedExercise;
   late int repCount;
   late int sessionPoints;
-  late bool isSimulationMode;
+  late AiPoseMode aiMode;
+  late bool soundEnabled;
+  late bool isDemoAuthConnected;
+  late bool isSubmittingWorkout;
   late AiFeedback aiFeedback;
   late List<RedeemedVoucher> redeemedVouchers;
   late bool medicalDisclaimerAccepted;
@@ -35,6 +43,8 @@ class FitGoStateStore extends ChangeNotifier {
     dbStatus: 'đang kiểm tra…',
     redisStatus: 'đang kiểm tra…',
   );
+
+  bool get isSimulationMode => aiMode == AiPoseMode.simulation;
 
   void _resetInternal({bool notify = true}) {
     profile = const UserProfile(
@@ -57,6 +67,7 @@ class FitGoStateStore extends ChangeNotifier {
     );
     fitPoints = FitGoSeedData.initialPoints;
     dailyEarnedPoints = FitGoSeedData.initialDailyEarned;
+    dailyCap = FitGoSeedData.dailyPointsCap;
     streakDays = FitGoSeedData.initialStreakDays;
     currentCalories = 1450;
     currentProtein = 112;
@@ -65,16 +76,19 @@ class FitGoStateStore extends ChangeNotifier {
     mealLogged = false;
 
     selectedExercise = FitGoSeedData.exercises.first;
-    repCount = 8;
-    sessionPoints = 200;
-    isSimulationMode = true;
-    aiFeedback = const AiFeedback(
+    repCount = 0;
+    sessionPoints = 0;
+    aiMode = AiPoseMode.camera;
+    soundEnabled = true;
+    isDemoAuthConnected = _apiClient.hasAccessToken;
+    isSubmittingWorkout = false;
+    aiFeedback = AiFeedback(
       isFormCorrect: true,
       coachingMessage:
-          'Tư thế rất ổn định! Giữ ngực mở và hạ hông sâu thêm chút nữa nhé.',
-      kneeAngleLabel: '92° (Chuẩn)',
-      backAngleLabel: '168° (Thẳng)',
-      accuracyPercent: 96,
+          'Sẵn sàng tập ${selectedExercise.name}! Bật Camera AI hoặc chọn Video Mẫu để đếm rep tự động.',
+      kneeAngleLabel: '175° (Chuẩn bị)',
+      backAngleLabel: '172° (Thẳng)',
+      accuracyPercent: 95,
     );
     redeemedVouchers = [];
     medicalDisclaimerAccepted = true;
@@ -84,13 +98,43 @@ class FitGoStateStore extends ChangeNotifier {
   }
 
   void resetDemo() {
+    _apiClient.clearAccessToken();
     _resetInternal(notify: true);
     refreshHealth();
   }
 
   Future<void> refreshHealth() async {
     apiHealth = await _apiClient.checkHealth();
+    if (apiHealth.online && !isDemoAuthConnected) {
+      await ensureDemoMemberConnected(notify: false);
+    }
     notifyListeners();
+  }
+
+  Future<bool> ensureDemoMemberConnected({bool notify = true}) async {
+    final loginData = await _apiClient.loginDemoMember();
+    if (loginData == null) {
+      isDemoAuthConnected = false;
+      if (notify) notifyListeners();
+      return false;
+    }
+
+    isDemoAuthConnected = true;
+    final userMap = loginData['user'] as Map<String, dynamic>?;
+    final walletMap = loginData['wallet'] as Map<String, dynamic>?;
+
+    if (userMap != null) {
+      streakDays = (userMap['streakDays'] as num?)?.toInt() ?? streakDays;
+    }
+    if (walletMap != null) {
+      fitPoints = (walletMap['balanceFitPoints'] as num?)?.toInt() ?? fitPoints;
+      dailyEarnedPoints =
+          (walletMap['dailyEarned'] as num?)?.toInt() ?? dailyEarnedPoints;
+      dailyCap = (walletMap['dailyCap'] as num?)?.toInt() ?? dailyCap;
+    }
+
+    if (notify) notifyListeners();
+    return true;
   }
 
   void updateProfile({
@@ -159,48 +203,100 @@ class FitGoStateStore extends ChangeNotifier {
       isFormCorrect: true,
       coachingMessage:
           'Sẵn sàng tập ${item.name}! Đặt điện thoại đúng khung hướng dẫn để AI bắt rõ 33 điểm khớp nhé.',
-      kneeAngleLabel: '175° (Chuẩn bị)',
-      backAngleLabel: '172° (Thẳng)',
+      kneeAngleLabel: item.isHoldExercise ? 'Độ thẳng: --°' : 'Chuẩn bị: 175°',
+      backAngleLabel: item.isHoldExercise ? 'Giữ chuẩn: 0s' : 'Thẳng: 172°',
+      accuracyPercent: 95,
+    );
+    notifyListeners();
+  }
+
+  void setAiMode(AiPoseMode mode) {
+    if (aiMode == mode) return;
+    aiMode = mode;
+    repCount = 0;
+    sessionPoints = 0;
+    aiFeedback = AiFeedback(
+      isFormCorrect: true,
+      coachingMessage: mode == AiPoseMode.simulation
+          ? 'Chế độ Mô phỏng Dự phòng sẵn sàng — bấm Rep chuẩn để thử nghiệm nhanh.'
+          : 'Sẵn sàng tập ${selectedExercise.name}! Bắt đầu để AI phân tích 33 điểm khớp.',
+      kneeAngleLabel:
+          selectedExercise.isHoldExercise ? 'Độ thẳng: --°' : 'Chuẩn bị: 175°',
+      backAngleLabel:
+          selectedExercise.isHoldExercise ? 'Giữ chuẩn: 0s' : 'Thẳng: 172°',
       accuracyPercent: 95,
     );
     notifyListeners();
   }
 
   void toggleAiMode(bool simulation) {
-    isSimulationMode = simulation;
+    setAiMode(simulation ? AiPoseMode.simulation : AiPoseMode.camera);
+  }
+
+  void toggleSound() {
+    soundEnabled = !soundEnabled;
+    notifyListeners();
+  }
+
+  void updateLivePoseAnalysis(PoseAnalysisResult result) {
+    final multiplier = membership.isPremium ? 2 : 1;
+    final estimated =
+        result.repCount * selectedExercise.pointsPerRep * multiplier;
+    final remainingCap = math.max(0, dailyCap - dailyEarnedPoints);
+
+    repCount = result.repCount;
+    sessionPoints = math.min(estimated, remainingCap);
+    aiFeedback = AiFeedback(
+      isFormCorrect: result.isFormCorrect,
+      coachingMessage: result.coachingMessage,
+      kneeAngleLabel: result.primaryAngleLabel,
+      backAngleLabel: result.secondaryAngleLabel,
+      accuracyPercent: result.instantAccuracy.round().clamp(0, 100),
+    );
     notifyListeners();
   }
 
   /// Returns warning message if Daily Cap reached, otherwise null.
   String? simulateGoodRep() {
-    repCount = (repCount + 1).clamp(0, selectedExercise.targetReps);
-    const rewardPerRep = 25;
-    final remainingCap = FitGoSeedData.dailyPointsCap - dailyEarnedPoints;
+    final increment = selectedExercise.isHoldExercise ? 5 : 1;
+    repCount = (repCount + increment).clamp(0, 500);
+
+    final multiplier = membership.isPremium ? 2 : 1;
+    final rewardPerStep =
+        increment * selectedExercise.pointsPerRep * multiplier;
+    final remainingCap = math.max(0, dailyCap - dailyEarnedPoints);
+    final projectedTotal = math.min(
+      repCount * selectedExercise.pointsPerRep * multiplier,
+      remainingCap,
+    );
+    sessionPoints = projectedTotal;
 
     if (remainingCap <= 0) {
-      aiFeedback = const AiFeedback(
+      aiFeedback = AiFeedback(
         isFormCorrect: true,
         coachingMessage:
-            'Rep chuẩn lắm! Bạn đã chạm trần 300 FitPoints/ngày (Daily Cap) để đảm bảo tập luyện lành mạnh nhé.',
-        kneeAngleLabel: '90° (Đạt chuẩn)',
-        backAngleLabel: '170° (Thẳng)',
+            'Tuyệt vời! Bạn đã chạm trần $dailyCap FitPoints/ngày (Daily Cap) để đảm bảo tập luyện lành mạnh nhé.',
+        kneeAngleLabel:
+            selectedExercise.isHoldExercise ? 'Độ thẳng: 176°' : 'Đạt chuẩn: 90°',
+        backAngleLabel:
+            selectedExercise.isHoldExercise ? 'Giữ chuẩn: ${repCount}s' : 'Thẳng: 170°',
         accuracyPercent: 98,
       );
       notifyListeners();
-      return 'Đã đạt trần 300 FitPoints/ngày (Daily Cap chống gian lận).';
+      return 'Đã đạt trần $dailyCap FitPoints/ngày (Daily Cap chống gian lận).';
     }
 
-    final granted = rewardPerRep <= remainingCap ? rewardPerRep : remainingCap;
-    fitPoints += granted;
-    dailyEarnedPoints += granted;
-    sessionPoints += granted;
-
+    final unitLabel = selectedExercise.isHoldExercise
+        ? '${repCount}s chuẩn'
+        : 'Rep #$repCount';
     aiFeedback = AiFeedback(
       isFormCorrect: true,
       coachingMessage:
-          'Tuyệt vời! Rep #$repCount chuẩn kỹ thuật (+$granted FitPoints). Giữ nhịp thở đều nhé!',
-      kneeAngleLabel: '90° (Đạt chuẩn)',
-      backAngleLabel: '170° (Thẳng)',
+          'Tuyệt vời! $unitLabel (+${math.min(rewardPerStep, remainingCap)} FitPoints dự kiến). Bấm Hoàn thành để lưu vào ví nhé!',
+      kneeAngleLabel:
+          selectedExercise.isHoldExercise ? 'Độ thẳng: 176°' : 'Đạt chuẩn: 90°',
+      backAngleLabel:
+          selectedExercise.isHoldExercise ? 'Giữ chuẩn: ${repCount}s' : 'Thẳng: 170°',
       accuracyPercent: 98,
     );
     notifyListeners();
@@ -208,12 +304,15 @@ class FitGoStateStore extends ChangeNotifier {
   }
 
   void simulateBadPosture() {
-    aiFeedback = const AiFeedback(
+    aiFeedback = AiFeedback(
       isFormCorrect: false,
-      coachingMessage:
-          'Hạ hông thêm chút nữa và giữ lưng thẳng nhé, bạn sắp hoàn thành hiệp này rồi!',
-      kneeAngleLabel: '124° (Chưa đủ sâu)',
-      backAngleLabel: '141° (Hơi gù lưng)',
+      coachingMessage: selectedExercise.isHoldExercise
+          ? 'Hông hơi võng xuống rồi! Siết nhẹ cơ bụng để giữ đường thẳng vai–hông–gót chân.'
+          : 'Hạ hông thêm chút nữa và giữ lưng thẳng nhé, bạn sắp hoàn thành hiệp này rồi!',
+      kneeAngleLabel:
+          selectedExercise.isHoldExercise ? 'Độ thẳng: 142° (Võng)' : '124° (Chưa đủ sâu)',
+      backAngleLabel:
+          selectedExercise.isHoldExercise ? 'Tạm dừng đếm' : '141° (Hơi gù lưng)',
       accuracyPercent: 68,
     );
     notifyListeners();
@@ -222,15 +321,117 @@ class FitGoStateStore extends ChangeNotifier {
   void retryAiSet() {
     repCount = 0;
     sessionPoints = 0;
-    aiFeedback = const AiFeedback(
+    aiFeedback = AiFeedback(
       isFormCorrect: true,
       coachingMessage:
-          'Đã đặt lại hiệp tập! Hít sâu, siết nhẹ cơ bụng và bắt đầu Rep đầu tiên cùng FitGo.',
-      kneeAngleLabel: '176° (Sẵn sàng)',
-      backAngleLabel: '172° (Thẳng)',
+          'Đã đặt lại hiệp tập! Hít sâu, siết nhẹ cơ bụng và bắt đầu ${selectedExercise.name} cùng FitGo.',
+      kneeAngleLabel:
+          selectedExercise.isHoldExercise ? 'Độ thẳng: --°' : 'Sẵn sàng: 176°',
+      backAngleLabel:
+          selectedExercise.isHoldExercise ? 'Giữ chuẩn: 0s' : 'Thẳng: 172°',
       accuracyPercent: 95,
     );
     notifyListeners();
+  }
+
+  Future<WorkoutSubmissionResult> completeWorkoutSession(
+    WorkoutSessionPayload payload,
+  ) async {
+    isSubmittingWorkout = true;
+    notifyListeners();
+
+    try {
+      final apiRes = await _apiClient.submitWorkoutSession(payload);
+      if (apiRes.success && apiRes.data != null) {
+        final data = apiRes.data!;
+        final walletMap = data['wallet'] as Map<String, dynamic>?;
+        final awarded = (data['pointsAwarded'] as num?)?.toInt() ?? 0;
+        final rawPts = (data['rawPoints'] as num?)?.toInt() ?? awarded;
+        final mult = (data['multiplier'] as num?)?.toInt() ?? 1;
+        final isCapped = (data['capped'] as bool?) ?? false;
+        final nextDailyEarned =
+            (data['dailyEarned'] as num?)?.toInt() ?? dailyEarnedPoints;
+        final nextDailyCap = (data['dailyCap'] as num?)?.toInt() ?? dailyCap;
+        final nextRemaining = (data['remainingDailyCap'] as num?)?.toInt() ??
+            math.max(0, nextDailyCap - nextDailyEarned);
+        final nextStreak =
+            (data['streakDays'] as num?)?.toInt() ?? streakDays;
+        final nextBalance =
+            (walletMap?['balanceFitPoints'] as num?)?.toInt() ??
+                (fitPoints + awarded);
+
+        fitPoints = nextBalance;
+        dailyEarnedPoints = nextDailyEarned;
+        dailyCap = nextDailyCap;
+        streakDays = nextStreak;
+        isDemoAuthConnected = true;
+        apiHealth = const ApiHealthStatus(
+          online: true,
+          dbStatus: 'connected',
+          redisStatus: 'connected',
+        );
+
+        repCount = 0;
+        sessionPoints = 0;
+
+        return WorkoutSubmissionResult(
+          syncedToBackend: true,
+          statusMessage: 'Đã đồng bộ dữ liệu thật với máy chủ FitGo',
+          exerciseCode: payload.exerciseCode,
+          repCount: payload.repCount,
+          accuracyScore: payload.accuracyScore,
+          postureErrors: payload.postureErrors,
+          pointsAwarded: awarded,
+          rawPoints: rawPts,
+          multiplier: mult,
+          capped: isCapped,
+          dailyEarned: nextDailyEarned,
+          dailyCap: nextDailyCap,
+          remainingDailyCap: nextRemaining,
+          streakDays: nextStreak,
+          walletBalance: nextBalance,
+          payloadByteSize: payload.payloadByteSize,
+        );
+      }
+
+      // Offline graceful fallback
+      final multiplier = membership.isPremium ? 2 : 1;
+      final rawPts = payload.accuracyScore >= 50 && payload.repCount > 0
+          ? payload.repCount * selectedExercise.pointsPerRep * multiplier
+          : 0;
+      final remaining = math.max(0, dailyCap - dailyEarnedPoints);
+      final awarded = math.min(rawPts, remaining);
+      final isCapped = awarded < rawPts || (dailyEarnedPoints >= dailyCap && rawPts > 0);
+
+      fitPoints += awarded;
+      dailyEarnedPoints += awarded;
+      streakDays = math.max(1, streakDays);
+      repCount = 0;
+      sessionPoints = 0;
+
+      return WorkoutSubmissionResult(
+        syncedToBackend: false,
+        statusMessage: apiRes.errorMessage ??
+            'Máy chủ ngoại tuyến — đã lưu kết quả cục bộ trên thiết bị.',
+        exerciseCode: payload.exerciseCode,
+        repCount: payload.repCount,
+        accuracyScore: payload.accuracyScore,
+        postureErrors: payload.postureErrors,
+        pointsAwarded: awarded,
+        rawPoints: rawPts,
+        multiplier: multiplier,
+        capped: isCapped,
+        dailyEarned: dailyEarnedPoints,
+        dailyCap: dailyCap,
+        remainingDailyCap: math.max(0, dailyCap - dailyEarnedPoints),
+        streakDays: streakDays,
+        walletBalance: fitPoints,
+        payloadByteSize: payload.payloadByteSize,
+      );
+    } finally {
+      isSubmittingWorkout = false;
+      notifyListeners();
+    }
   }
 
   bool logSuggestedMeal() {

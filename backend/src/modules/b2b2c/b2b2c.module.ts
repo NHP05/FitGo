@@ -1,9 +1,12 @@
 import { Module } from '@nestjs/common';
+import { WalletModule } from '../wallet/wallet.module';
+import { B2b2cController } from './b2b2c.controller';
+import { B2b2cService } from './b2b2c.service';
 
-/**
- * B2b2cModule
- * Cấp mã kích hoạt B2B2C cho Phòng Gym, xác thực mã (FITGOGYM26),
- * nâng cấp gói B2C (79k/199k/599k) và đồng bộ trạng thái Sẵn sàng vs Đã kích hoạt.
- */
-@Module({})
+@Module({
+  imports: [WalletModule],
+  controllers: [B2b2cController],
+  providers: [B2b2cService],
+  exports: [B2b2cService],
+})
 export class B2b2cModule {}

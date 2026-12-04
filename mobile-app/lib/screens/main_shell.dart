@@ -40,7 +40,10 @@ class _MainShellState extends State<MainShell> {
             onStartAiPose: () => _switchTab(2),
             onOpenRewards: () => _switchTab(4),
           ),
-          AiPoseScreen(store: widget.store),
+          AiPoseScreen(
+            store: widget.store,
+            isActive: _currentIndex == 2,
+          ),
           NutritionSocialScreen(store: widget.store),
           RewardHubScreen(store: widget.store),
         ];

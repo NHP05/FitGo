@@ -1,0 +1,309 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="980" viewBox="0 0 1440 980" fill="none">
+  <defs>
+    <linearGradient id="bgCanvas" x1="0" y1="0" x2="1440" y2="980" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#EFF6FF"/>
+    </linearGradient>
+    <linearGradient id="headerNavy" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <filter id="boxShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrowNavy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+    </marker>
+    <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F97316"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1440" height="980" fill="url(#bgCanvas)"/>
+
+  <!-- Header -->
+  <rect x="24" y="18" width="1392" height="72" rx="16" fill="url(#headerNavy)" filter="url(#boxShadow)"/>
+  <rect x="42" y="33" width="42" height="42" rx="10" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+  <path d="M53 66V44C53 41 55.2 39 58 39H73L69.5 45H60V50.5H68.5L65 56H60V66H53Z" fill="#10B981"/>
+  <path d="M64 60L69 65L79 51L74.5 48L68.5 56.5L66.5 54.5L64 60Z" fill="#F97316"/>
+  <text x="100" y="48" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="20" fill="#FFFFFF">SƠ ĐỒ THỰC THỂ LIÊN KẾT (ERD) — FITGO POSTGRESQL 16 (3NF)</text>
+  <text x="100" y="70" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="13" fill="#CBD5E1">11 Bảng chuẩn hóa • Sổ cái FitPoints bất biến • Đối soát B2B2C &amp; E-Voucher • Chỉ lưu Telemetry AI (0 KB Video)</text>
+
+  <!-- Legend Pills -->
+  <rect x="1028" y="36" width="118" height="32" rx="8" fill="#10B981" fill-opacity="0.18" stroke="#10B981"/>
+  <text x="1087" y="57" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="12" fill="#34D399">1 — 1 / 1 — N</text>
+  <rect x="1158" y="36" width="118" height="32" rx="8" fill="#F97316" fill-opacity="0.18" stroke="#F97316"/>
+  <text x="1217" y="57" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="12" fill="#FB923C">Atomic TX</text>
+  <rect x="1288" y="36" width="112" height="32" rx="8" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8"/>
+  <text x="1344" y="57" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="12" fill="#7DD3FC">Privacy-Safe</text>
+
+  <!-- ==================== ROW 1: IDENTITY & B2B2C & B2C ==================== -->
+
+  <!-- 1. users (center-left) -->
+  <g filter="url(#boxShadow)">
+    <rect x="380" y="114" width="320" height="270" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+    <rect x="380" y="114" width="320" height="36" rx="10" fill="#0F172A"/>
+    <rect x="380" y="138" width="320" height="12" fill="#0F172A"/>
+    <text x="396" y="137" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="13.5" fill="#FFFFFF">users</text>
+    <text x="684" y="137" text-anchor="end" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#10B981">CORE IDENTITY</text>
+    <text x="396" y="169" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F172A">PK  id : text (cuid)</text>
+    <text x="396" y="187" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0369A1">UK  email : varchar(150)</text>
+    <text x="396" y="205" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    password_hash : varchar(255)</text>
+    <text x="396" y="223" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    full_name : varchar(120)</text>
+    <text x="396" y="241" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    role : UserRole (MEMBER|GYM_PARTNER|ADMIN)</text>
+    <text x="396" y="259" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    membership_tier : MembershipTier</text>
+    <text x="396" y="277" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    membership_expires_at : timestamp</text>
+    <text x="396" y="295" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#EA580C">FK  home_gym_id : text -&gt; gym_partners</text>
+    <text x="396" y="313" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    streak_days, longest_streak : int</text>
+    <text x="396" y="331" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    fitness_goal, experience, height_cm, weight_kg</text>
+    <text x="396" y="349" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    medical_disclaimer_accepted_at : ts</text>
+    <text x="396" y="367" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    profile_completed, is_active : bool</text>
+  </g>
+
+  <!-- 2. subscription_orders (top-left) -->
+  <g filter="url(#boxShadow)">
+    <rect x="28" y="114" width="300" height="205" rx="12" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+    <rect x="28" y="114" width="300" height="36" rx="10" fill="#1E293B"/>
+    <rect x="28" y="138" width="300" height="12" fill="#1E293B"/>
+    <text x="44" y="137" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="13.5" fill="#FFFFFF">subscription_orders</text>
+    <text x="312" y="137" text-anchor="end" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#FDBA74">B2C PAYMENT</text>
+    <text x="44" y="169" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F172A">PK  id : text</text>
+    <text x="44" y="187" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0369A1">UK  order_code : varchar(40)</text>
+    <text x="44" y="205" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#EA580C">FK  user_id : text -&gt; users</text>
+    <text x="44" y="223" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    plan_code : 79K | 199K | 599K</text>
+    <text x="44" y="241" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    amount_vnd, duration_days : int</text>
+    <text x="44" y="259" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    payment_provider : MOMO|ZALOPAY|VNPAY</text>
+    <text x="44" y="277" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    status : PENDING | PAID | FAILED</text>
+    <text x="44" y="295" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    paid_at, created_at : timestamp</text>
+  </g>
+
+  <!-- 3. gym_partners (top-center-right) -->
+  <g filter="url(#boxShadow)">
+    <rect x="756" y="114" width="305" height="205" rx="12" fill="#FFFFFF" stroke="#10B981" stroke-width="1.8"/>
+    <rect x="756" y="114" width="305" height="36" rx="10" fill="#065F46"/>
+    <rect x="756" y="138" width="305" height="12" fill="#065F46"/>
+    <text x="772" y="137" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="13.5" fill="#FFFFFF">gym_partners</text>
+    <text x="1045" y="137" text-anchor="end" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#6EE7B7">B2B PARTNER</text>
+    <text x="772" y="169" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F172A">PK  id : text</text>
+    <text x="772" y="187" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#EA580C">FK  owner_user_id : text -&gt; users</text>
+    <text x="772" y="205" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0369A1">UK  code_prefix : varchar(20)</text>
+    <text x="772" y="223" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    name, address, district : varchar</text>
+    <text x="772" y="241" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    partner_tier : PILOT|STANDARD|PRO</text>
+    <text x="772" y="259" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    member_quota : int (default 500)</text>
+    <text x="772" y="277" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    status : ACTIVE | SUSPENDED</text>
+    <text x="772" y="295" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    created_at, updated_at : timestamp</text>
+  </g>
+
+  <!-- 4. membership_codes (top-right) -->
+  <g filter="url(#boxShadow)">
+    <rect x="1108" y="114" width="304" height="232" rx="12" fill="#FFFFFF" stroke="#10B981" stroke-width="1.8"/>
+    <rect x="1108" y="114" width="304" height="36" rx="10" fill="#065F46"/>
+    <rect x="1108" y="138" width="304" height="12" fill="#065F46"/>
+    <text x="1124" y="137" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="13.5" fill="#FFFFFF">membership_codes</text>
+    <text x="1396" y="137" text-anchor="end" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#6EE7B7">B2B2C CODE</text>
+    <text x="1124" y="169" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F172A">PK  id : text</text>
+    <text x="1124" y="187" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0369A1">UK  code : varchar(40)</text>
+    <text x="1124" y="205" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#EA580C">FK  gym_partner_id : text</text>
+    <text x="1124" y="223" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    plan_name : varchar(120)</text>
+    <text x="1124" y="241" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    duration_days, bonus_fit_points</text>
+    <text x="1124" y="259" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    status : AVAILABLE | ACTIVATED...</text>
+    <text x="1124" y="277" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    note : varchar(255)</text>
+    <text x="1124" y="295" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#EA580C">FK  activated_by_user_id : text</text>
+    <text x="1124" y="313" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    activated_at, expires_at : ts</text>
+    <text x="1124" y="331" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    created_at : timestamp</text>
+  </g>
+
+  <!-- ==================== ROW 2: WORKOUTS & EDGE AI TELEMETRY ==================== -->
+
+  <!-- Privacy Boundary Frame around ai_logs & exercises -->
+  <rect x="28" y="424" width="668" height="232" rx="14" fill="#ECFDF5" stroke="#10B981" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <text x="44" y="446" font-family="Inter, sans-serif" font-weight="800" font-size="11.5" fill="#065F46">ĐƯỜNG BIÊN BẢO MẬT EDGE AI (LUẬT BVDLCN 91/2025/QH15): KHÔNG LƯU VIDEO / ẢNH SINH TRẮC HỌC</text>
+
+  <!-- 5. exercises (middle-left) -->
+  <g filter="url(#boxShadow)">
+    <rect x="44" y="460" width="284" height="180" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+    <rect x="44" y="460" width="284" height="34" rx="10" fill="#0F172A"/>
+    <rect x="44" y="482" width="284" height="12" fill="#0F172A"/>
+    <text x="60" y="482" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="13" fill="#FFFFFF">exercises</text>
+    <text x="312" y="482" text-anchor="end" font-family="Inter, sans-serif" font-weight="700" font-size="10.5" fill="#34D399">4 BÀI TẬP AI</text>
+    <text x="60" y="512" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F172A">PK  id : text</text>
+    <text x="60" y="530" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0369A1">UK  code : SQUAT|PUSHUP|PLANK|LUNGE</text>
+    <text x="60" y="548" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    name, target_muscles : varchar</text>
+    <text x="60" y="566" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    difficulty, prescription, target_reps</text>
+    <text x="60" y="584" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    points_per_rep, base_reward_points</text>
+    <text x="60" y="602" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    guide_summary, safety_note : text</text>
+    <text x="60" y="620" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    is_active, sort_order</text>
+  </g>
+
+  <!-- 6. ai_logs (middle-center-left) -->
+  <g filter="url(#boxShadow)">
+    <rect x="364" y="460" width="316" height="180" rx="12" fill="#FFFFFF" stroke="#10B981" stroke-width="2"/>
+    <rect x="364" y="460" width="316" height="34" rx="10" fill="#065F46"/>
+    <rect x="364" y="482" width="316" height="12" fill="#065F46"/>
+    <text x="380" y="482" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="13" fill="#FFFFFF">ai_logs</text>
+    <text x="664" y="482" text-anchor="end" font-family="Inter, sans-serif" font-weight="700" font-size="10.5" fill="#A7F3D0">TELEMETRY ONLY</text>
+    <text x="380" y="512" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F172A">PK  id : text</text>
+    <text x="380" y="530" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#EA580C">FK  workout_session_id : text</text>
+    <text x="380" y="548" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#EA580C">FK  user_id, exercise_id : text</text>
+    <text x="380" y="566" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    exercise_code, rep_count : int</text>
+    <text x="380" y="584" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    accuracy_score : float (0..100)</text>
+    <text x="380" y="602" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    posture_errors : jsonb</text>
+    <text x="380" y="620" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    avg_inference_ms, client_platform</text>
+  </g>
+
+  <!-- 7. workout_sessions (middle-right) -->
+  <g filter="url(#boxShadow)">
+    <rect x="756" y="424" width="320" height="232" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.8"/>
+    <rect x="756" y="424" width="320" height="36" rx="10" fill="#0F172A"/>
+    <rect x="756" y="448" width="320" height="12" fill="#0F172A"/>
+    <text x="772" y="447" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="13.5" fill="#FFFFFF">workout_sessions</text>
+    <text x="1060" y="447" text-anchor="end" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#FDBA74">DAILY CAP 500</text>
+    <text x="772" y="479" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F172A">PK  id : text</text>
+    <text x="772" y="497" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#EA580C">FK  user_id : text -&gt; users</text>
+    <text x="772" y="515" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#EA580C">FK  gym_partner_id : text</text>
+    <text x="772" y="533" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    title : varchar(150)</text>
+    <text x="772" y="551" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    duration_sec, total_reps : int</text>
+    <text x="772" y="569" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    fit_points_earned : int</text>
+    <text x="772" y="587" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    is_sample_plan : boolean</text>
+    <text x="772" y="605" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    status : IN_PROGRESS|COMPLETED|...</text>
+    <text x="772" y="623" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    started_at, completed_at : timestamp</text>
+  </g>
+
+  <!-- ==================== ROW 3: WALLET LEDGER & REWARD HUB ==================== -->
+
+  <!-- 8. wallets (bottom-left) -->
+  <g filter="url(#boxShadow)">
+    <rect x="28" y="712" width="304" height="220" rx="12" fill="#FFFFFF" stroke="#F97316" stroke-width="2"/>
+    <rect x="28" y="712" width="304" height="36" rx="10" fill="#C2410C"/>
+    <rect x="28" y="736" width="304" height="12" fill="#C2410C"/>
+    <text x="44" y="735" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="13.5" fill="#FFFFFF">wallets</text>
+    <text x="316" y="735" text-anchor="end" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#FFEDD5">1-1 FITPOINTS</text>
+    <text x="44" y="767" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F172A">PK  id : text</text>
+    <text x="44" y="785" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0369A1">UK  user_id : text (1-1 -&gt; users)</text>
+    <text x="44" y="805" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#C2410C">    balance_fit_points : int (&gt;= 0)</text>
+    <text x="44" y="823" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    lifetime_earned : int</text>
+    <text x="44" y="841" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    lifetime_spent : int</text>
+    <text x="44" y="859" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    created_at, updated_at : timestamp</text>
+    <rect x="44" y="878" width="272" height="38" rx="8" fill="#FFF7ED" stroke="#FDBA74"/>
+    <text x="180" y="895" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#9A3412">CHECK (balance_fit_points &gt;= 0)</text>
+    <text x="180" y="909" text-anchor="middle" font-family="Inter, sans-serif" font-weight="500" font-size="10.5" fill="#9A3412">SELECT ... FOR UPDATE chống âm ví</text>
+  </g>
+
+  <!-- 9. wallet_transactions (bottom-center-left) -->
+  <g filter="url(#boxShadow)">
+    <rect x="372" y="712" width="328" height="220" rx="12" fill="#FFFFFF" stroke="#F97316" stroke-width="1.8"/>
+    <rect x="372" y="712" width="328" height="36" rx="10" fill="#EA580C"/>
+    <rect x="372" y="736" width="328" height="12" fill="#EA580C"/>
+    <text x="388" y="735" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="13.5" fill="#FFFFFF">wallet_transactions</text>
+    <text x="684" y="735" text-anchor="end" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#FFEDD5">IMMUTABLE LEDGER</text>
+    <text x="388" y="767" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F172A">PK  id : text</text>
+    <text x="388" y="785" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#EA580C">FK  wallet_id : text -&gt; wallets</text>
+    <text x="388" y="803" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    type : WORKOUT_REWARD | STREAK_BONUS</text>
+    <text x="388" y="821" font-family="Consolas, monospace" font-size="11.5" fill="#334155">         | VOUCHER_REDEEM | ADMIN_ADJUST</text>
+    <text x="388" y="839" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    amount : int (+ credit / - debit)</text>
+    <text x="388" y="857" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    balance_before, balance_after : int</text>
+    <text x="388" y="875" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    reference_id : varchar(80)</text>
+    <text x="388" y="893" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    description : varchar(255)</text>
+    <text x="388" y="911" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    created_at : timestamp</text>
+  </g>
+
+  <!-- 10. voucher_redemptions (bottom-center-right) -->
+  <g filter="url(#boxShadow)">
+    <rect x="744" y="712" width="332" height="236" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.8"/>
+    <rect x="744" y="712" width="332" height="36" rx="10" fill="#0F172A"/>
+    <rect x="744" y="736" width="332" height="12" fill="#0F172A"/>
+    <text x="760" y="735" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="13.5" fill="#FFFFFF">voucher_redemptions</text>
+    <text x="1060" y="735" text-anchor="end" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#34D399">QR + B2B</text>
+    <text x="760" y="767" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F172A">PK  id : text</text>
+    <text x="760" y="785" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0369A1">UK  redemption_code : varchar(40)</text>
+    <text x="760" y="803" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    qr_payload : varchar(255)</text>
+    <text x="760" y="821" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#EA580C">FK  user_id, voucher_id : text</text>
+    <text x="760" y="839" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#EA580C">FK  gym_partner_id : text</text>
+    <text x="760" y="857" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    cost_fit_points : int</text>
+    <text x="760" y="875" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    balance_before, balance_after : int</text>
+    <text x="760" y="893" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    status : ISSUED | USED | EXPIRED</text>
+    <text x="760" y="911" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    redeemed_at, used_at, expires_at</text>
+  </g>
+
+  <!-- 11. vouchers (bottom-right) -->
+  <g filter="url(#boxShadow)">
+    <rect x="1116" y="712" width="296" height="236" rx="12" fill="#FFFFFF" stroke="#10B981" stroke-width="1.8"/>
+    <rect x="1116" y="712" width="296" height="36" rx="10" fill="#065F46"/>
+    <rect x="1116" y="736" width="296" height="12" fill="#065F46"/>
+    <text x="1132" y="735" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="13.5" fill="#FFFFFF">vouchers</text>
+    <text x="1396" y="735" text-anchor="end" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#6EE7B7">3 NHÓM QUÀ</text>
+    <text x="1132" y="767" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F172A">PK  id : text</text>
+    <text x="1132" y="785" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0369A1">UK  code : varchar(40)</text>
+    <text x="1132" y="803" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    category : F_AND_B | NUTRITION_MART</text>
+    <text x="1132" y="821" font-family="Consolas, monospace" font-size="11.5" fill="#334155">             | APPAREL</text>
+    <text x="1132" y="839" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    partner_name, title : varchar</text>
+    <text x="1132" y="857" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#C2410C">    cost_fit_points : int (&gt; 0)</text>
+    <text x="1132" y="875" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#C2410C">    stock : int (&gt;= 0)</text>
+    <text x="1132" y="893" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    is_active : boolean</text>
+    <text x="1132" y="911" font-family="Consolas, monospace" font-size="11.5" fill="#334155">    valid_until, created_at : ts</text>
+  </g>
+
+  <!-- ==================== RELATIONSHIP CONNECTORS ==================== -->
+
+  <!-- users <-> subscription_orders (1:N) -->
+  <path d="M 380 210 L 328 210" stroke="#0F172A" stroke-width="2" marker-end="url(#arrowNavy)"/>
+  <text x="354" y="202" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#0F172A">1 : N</text>
+
+  <!-- users <-> gym_partners (manages & home gym) -->
+  <path d="M 700 182 L 756 182" stroke="#0F172A" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrowNavy)"/>
+  <text x="728" y="174" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="10.5" fill="#0F172A">1 : N</text>
+  <path d="M 700 218 L 756 218" stroke="#10B981" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+  <text x="728" y="210" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#065F46">N : 1</text>
+
+  <!-- gym_partners -> membership_codes (1:N) -->
+  <path d="M 1061 210 L 1108 210" stroke="#10B981" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+  <text x="1084" y="202" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#065F46">1 : N</text>
+
+  <!-- users -> membership_codes (activates 1:N) -->
+  <path d="M 700 356 L 1260 356 L 1260 346" stroke="#0F172A" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrowNavy)"/>
+  <text x="980" y="372" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#0F172A">1 : N activates (activated_by_user_id)</text>
+
+  <!-- users -> workout_sessions (1:N) -->
+  <path d="M 650 384 L 650 404 L 870 404 L 870 424" stroke="#0F172A" stroke-width="2" marker-end="url(#arrowNavy)"/>
+  <text x="760" y="398" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#0F172A">1 : N trains</text>
+
+  <!-- gym_partners -> workout_sessions (1:N) -->
+  <path d="M 940 319 L 940 424" stroke="#10B981" stroke-width="1.8" marker-end="url(#arrowEmerald)"/>
+  <text x="970" y="398" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#065F46">1 : N</text>
+
+  <!-- workout_sessions -> ai_logs (1:N) -->
+  <path d="M 756 540 L 680 540" stroke="#10B981" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+  <text x="718" y="532" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#065F46">1 : N</text>
+
+  <!-- exercises -> ai_logs (1:N) -->
+  <path d="M 328 550 L 364 550" stroke="#0F172A" stroke-width="2" marker-end="url(#arrowNavy)"/>
+  <text x="346" y="542" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#0F172A">1:N</text>
+
+  <!-- users -> wallets (1:1) -->
+  <path d="M 410 384 L 410 404 L 16 404 L 16 810 L 28 810" stroke="#F97316" stroke-width="2.2" marker-end="url(#arrowOrange)"/>
+  <text x="150" y="694" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#C2410C">1 : 1 owns FitPoints Wallet</text>
+
+  <!-- wallets -> wallet_transactions (1:N) -->
+  <path d="M 332 822 L 372 822" stroke="#F97316" stroke-width="2.2" marker-end="url(#arrowOrange)"/>
+  <text x="352" y="812" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#C2410C">1:N</text>
+
+  <!-- users -> voucher_redemptions (1:N) -->
+  <path d="M 716 384 L 716 686 L 870 686 L 870 712" stroke="#0F172A" stroke-width="2" marker-end="url(#arrowNavy)"/>
+  <text x="805" y="680" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#0F172A">1 : N redeems</text>
+
+  <!-- gym_partners -> voucher_redemptions (1:N reconciliation) -->
+  <path d="M 1094 319 L 1094 686 L 990 686 L 990 712" stroke="#10B981" stroke-width="1.8" marker-end="url(#arrowEmerald)"/>
+  <text x="1158" y="680" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#065F46">1 : N B2B reconciliation</text>
+
+  <!-- vouchers -> voucher_redemptions (1:N) -->
+  <path d="M 1116 822 L 1076 822" stroke="#10B981" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+  <text x="1096" y="812" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="#065F46">1:N</text>
+
+  <!-- Footer Strip -->
+  <text x="28" y="966" font-family="Inter, sans-serif" font-weight="600" font-size="11.5" fill="#475569">FitGo Ecosystem • PostgreSQL 16 (Prisma ORM) + Redis 7 Cache &amp; Graceful Fallback • Đơn vị điểm thưởng thống nhất: FitPoints</text>
+  <text x="1412" y="966" text-anchor="end" font-family="Inter, sans-serif" font-weight="600" font-size="11.5" fill="#475569">Atomic Transactions ($transaction + SELECT FOR UPDATE)</text>
+</svg>

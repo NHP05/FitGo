@@ -2,6 +2,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
@@ -29,19 +30,35 @@ async function bootstrap(): Promise<void> {
       forbidNonWhitelisted: true,
     }),
   );
+  app.useGlobalFilters(new HttpExceptionFilter());
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('FitGo API')
     .setDescription(
-      'FitGo — “Tập có kỷ luật – Nhận quà mỗi ngày” | RESTful API cho Mobile App và B2B Partner Portal.',
+      'FitGo — “Tập có kỷ luật – Nhận quà mỗi ngày” | RESTful API cho Mobile App, Edge AI Telemetry và B2B Partner Portal.',
     )
     .setVersion('1.0.0')
-    .addTag('health', 'Kiểm tra trạng thái API, PostgreSQL và Redis (Graceful)')
+    .addBearerAuth(
+      { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+      'bearer',
+    )
+    .addTag('auth', 'Đăng ký, đăng nhập JWT, hồ sơ tập luyện & miễn trừ y khoa')
+    .addTag('b2b2c', 'Kích hoạt mã thành viên B2B2C từ phòng gym đối tác')
+    .addTag('subscriptions', 'Gói cá nhân B2C và giả lập thanh toán')
+    .addTag('workouts', 'Danh mục bài tập, lộ trình, Edge AI telemetry & bảng xếp hạng')
+    .addTag('wallet', 'Ví điểm thưởng FitPoints và sổ cái giao dịch bất biến')
+    .addTag('vouchers', 'Reward Hub E-Voucher 3 nhóm đối tác & lịch sử QR')
+    .addTag('portal', 'Cổng quản trị đối tác phòng gym B2B & đối soát E-Voucher')
+    .addTag('health', 'Kiểm tra kết nối PostgreSQL & Redis (Graceful Fallback)')
+    .addTag('demo', 'Tiện ích khôi phục dữ liệu mẫu trước buổi thuyết trình')
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document, {
     customSiteTitle: 'FitGo API Docs',
+    swaggerOptions: {
+      persistAuthorization: true,
+    },
   });
 
   const port = Number(process.env.PORT ?? 4000);

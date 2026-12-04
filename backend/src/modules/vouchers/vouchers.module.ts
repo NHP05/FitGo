@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
+import { VouchersController } from './vouchers.controller';
+import { VouchersService } from './vouchers.service';
 
-/**
- * VouchersModule
- * Danh mục E-Voucher 3 nhóm đối tác (F&B, Dinh dưỡng & Siêu thị, Đồ tập),
- * xác nhận đổi quà (số dư trước/sau), sinh mã QR đa voucher & đối soát B2B.
- */
-@Module({})
+@Module({
+  controllers: [VouchersController],
+  providers: [VouchersService],
+  exports: [VouchersService],
+})
 export class VouchersModule {}
