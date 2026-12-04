@@ -40,6 +40,7 @@ class _FitGoAppState extends State<FitGoApp> {
     return MaterialApp(
       title: 'FitGo — Tập có kỷ luật – Nhận quà mỗi ngày',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const FitGoScrollBehavior(),
       theme: FitGoTheme.build(),
       home: MainShell(store: _store),
     );

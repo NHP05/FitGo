@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Building2, RefreshCw, ShieldCheck } from 'lucide-react';
 import { B2bCodePanel } from '@/components/B2bCodePanel';
+import { FitGoBrandMark } from '@/components/FitGoBrandMark';
 import { KpiGrid } from '@/components/KpiGrid';
 import { PartnerLoginView } from '@/components/PartnerLoginView';
 import { PortalHeader } from '@/components/PortalHeader';
@@ -395,9 +396,7 @@ export default function PartnerPortalPage() {
           </div>
 
           <div className="flex items-center gap-3 bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700 shrink-0">
-            <div className="w-10 h-10 rounded-xl bg-emeraldFit text-white flex items-center justify-center font-heading font-extrabold">
-              FG
-            </div>
+            <FitGoBrandMark size="md" />
             <div>
               <div className="text-xs text-slate-400">
                 {dashboard.gymPartner.district} • Hạng {dashboard.gymPartner.partnerTier}

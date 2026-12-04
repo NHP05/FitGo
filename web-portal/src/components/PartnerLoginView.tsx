@@ -11,6 +11,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
+import { FitGoBrandMark } from '@/components/FitGoBrandMark';
 import { ApiHealthState } from '@/types/portal';
 
 interface PartnerLoginViewProps {
@@ -44,14 +45,24 @@ export function PartnerLoginView({
       <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
         <div className="bg-navyFit text-white p-6 space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <div className="bg-white rounded-xl px-2.5 py-1.5 inline-flex items-center">
-              <img
-                src="/assets/fitgo-logo.svg"
-                alt="Logo FitGo"
-                width={118}
-                height={36}
-                className="h-7 w-auto"
-              />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <FitGoBrandMark size="md" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    translate="no"
+                    className="font-heading font-extrabold text-lg leading-none tracking-tight text-white"
+                  >
+                    Fit<span className="text-emeraldFit">Go</span>
+                  </span>
+                  <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emeraldFit/18 text-emeraldFit border border-emeraldFit/35">
+                    B2B Portal
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+                  “Tập có kỷ luật – Nhận quà mỗi ngày”
+                </p>
+              </div>
             </div>
             <button
               type="button"

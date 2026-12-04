@@ -663,7 +663,7 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                   onTap: () => _handleModeChanged(AiPoseMode.camera),
                 ),
                 _ModeSegmentButton(
-                  label: 'Video Mẫu AI',
+                  label: 'Video Mẫu',
                   icon: Icons.video_file_outlined,
                   selected: store.aiMode == AiPoseMode.video,
                   activeColor: FitGoColors.emeraldFit,
@@ -785,10 +785,10 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
 
           // Live MediaPipe Camera/Video Canvas Stage + Angle Telemetry Overlay
           Container(
-            height: 240,
+            height: 224,
             decoration: BoxDecoration(
               color: const Color(0xFF020617),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(24),
               border: Border.all(color: const Color(0xFF334155), width: 1.5),
             ),
             clipBehavior: Clip.antiAlias,
@@ -1337,8 +1337,8 @@ class _ModeSegmentButton extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            constraints: const BoxConstraints(minHeight: 38),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
             decoration: BoxDecoration(
               color: selected ? activeColor.withValues(alpha: 0.2) : Colors.transparent,
               borderRadius: BorderRadius.circular(10),

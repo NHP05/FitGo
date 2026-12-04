@@ -142,12 +142,13 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                         ),
                       ),
                       Text(
-                        '${preview.balanceBefore} → ${preview.balanceAfter} FitPoints',
+                        '${formatPoints(preview.balanceBefore)} → ${formatPoints(preview.balanceAfter)} FitPoints',
                         style: const TextStyle(
                           fontFamily: 'Montserrat',
                           fontWeight: FontWeight.w800,
                           fontSize: 13,
                           color: FitGoColors.orangeFit,
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -611,11 +612,11 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            '${widget.store.fitPoints} FitPoints',
+                            '${formatPoints(widget.store.fitPoints)} FitPoints',
                             style: const TextStyle(
                               fontFamily: 'Montserrat',
                               fontWeight: FontWeight.w800,
-                              fontSize: 21,
+                              fontSize: 20,
                               color: FitGoColors.orangeFit,
                               fontFeatures: [FontFeature.tabularFigures()],
                             ),
@@ -720,26 +721,24 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
         ),
         const SizedBox(height: 8),
 
-        // 3 Category Filters
+        // 3 Category Filter Pills (clean horizontal scroll without bulky chip padding)
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: const Text('Tất cả', style: TextStyle(fontSize: 11)),
-                  selected: _selectedCategory == null,
-                  onSelected: (_) => _selectCategory(null),
-                ),
+              _CategoryFilterPill(
+                label: 'Tất cả',
+                selected: _selectedCategory == null,
+                onTap: () => _selectCategory(null),
               ),
+              const SizedBox(width: 6),
               ...VoucherCategory.values.map(
                 (cat) => Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    label: Text(cat.label, style: const TextStyle(fontSize: 11)),
+                  child: _CategoryFilterPill(
+                    label: cat.label,
                     selected: _selectedCategory == cat,
-                    onSelected: (_) => _selectCategory(cat),
+                    onTap: () => _selectCategory(cat),
                   ),
                 ),
               ),
@@ -832,24 +831,28 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: (_isPreviewLoading ||
-                            widget.store.isRedeemingVoucher ||
-                            v.stock <= 0)
-                        ? null
-                        : () => _openConfirmRedeemDialog(v),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: FitGoColors.orangeFit,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 10,
+                  SizedBox(
+                    height: 36,
+                    child: ElevatedButton(
+                      onPressed: (_isPreviewLoading ||
+                              widget.store.isRedeemingVoucher ||
+                              v.stock <= 0)
+                          ? null
+                          : () => _openConfirmRedeemDialog(v),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: FitGoColors.orangeFit,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      v.stock <= 0 ? 'Hết lượt' : '${v.costPoints} đ',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                      child: Text(
+                        v.stock <= 0 ? 'Hết lượt' : '${v.costPoints} đ',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                   ),
@@ -858,6 +861,50 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _CategoryFilterPill extends StatelessWidget {
+  const _CategoryFilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected ? FitGoColors.navyFit : Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected ? FitGoColors.navyFit : FitGoColors.slateBorder,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              color: selected ? Colors.white : FitGoColors.slateText,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

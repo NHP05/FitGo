@@ -10,7 +10,7 @@
 ```text
 FitGo/
 ├── Docs/                    # [CHỈ ĐỌC] Tài liệu gốc SV1, SV2, SV3, SV4 & TaskDescription
-├── docs_tech/               # Tài liệu kỹ thuật Chương 4 (ADR, System Architecture, ERD, Postman, Handoff)
+├── docs_tech/               # Tài liệu kỹ thuật Chương 4 (ADR, System Architecture, ERD, Postman, Handoff, Demo Runbook)
 │   ├── TECH_STACK_ADR.md
 │   ├── SYSTEM_ARCHITECTURE.md
 │   ├── ERD.md
@@ -22,9 +22,17 @@ FitGo/
 │   ├── HANDOFF_CV10_TO_CV11.md
 │   ├── CV11_DIFFERENTIAL_REVIEW.md
 │   ├── HANDOFF_CV11_DEMO_READY.md
+│   ├── DEMO_RUNBOOK.md      # Kịch bản & sổ tay vận hành Live Demo 05/12/2026
 │   └── diagrams/
 │       ├── system-architecture.mmd / .svg
 │       └── erd.mmd / .svg
+├── scripts/                 # Bộ script PowerShell & Node static server phục vụ Demo 1 chạm
+│   ├── start-demo.ps1
+│   ├── stop-demo.ps1
+│   └── serve-mobile-web.mjs
+├── start-demo.bat           # [1 CHẠM] Full build sạch & khởi chạy toàn bộ Demo (lần đầu / sau khi sửa code)
+├── start-demo-fast.bat      # [1 CHẠM] Khởi động nhanh (~10s, bỏ qua build lại) trước giờ thuyết trình
+├── stop-demo.bat            # [1 CHẠM] Tắt sạch 3 dịch vụ Demo & giải phóng cổng 4000/3000/3001
 ├── Baocao.md                # Báo cáo tổng hợp kỹ thuật & vận hành FitGo (CV08 -> CV11)
 ├── docker-compose.yml       # PostgreSQL 16 (:5432) + Redis 7 (:6379)
 ├── .env.example             # Mẫu biến môi trường chuẩn
@@ -47,7 +55,21 @@ FitGo/
 
 ---
 
-## 3. Hướng dẫn Cài đặt, Migration, Seed & Kiểm thử Local
+## 3. Khởi chạy Demo 1 chạm (Windows — Khuyến nghị)
+
+Chỉ cần mở **Docker Desktop** sẵn sàng, sau đó bấm đúp trực tiếp 1 trong 3 file `.bat` ở thư mục gốc `BTL/`:
+
+| File chạy nhanh | Công dụng | Khi nào dùng? |
+| :--- | :--- | :--- |
+| **`start-demo.bat`** | Kiểm tra Docker, tự tạo `backend/.env`, chạy `prisma migrate` + `seed`, **build sạch** Backend + Next.js + Flutter Web, khởi chạy nền 3 dịch vụ, chờ healthcheck `200 OK` và **tự mở Chrome** (`:3001`, `:3000`, `:4000/api/docs`). | Chạy lần đầu trên máy mới hoặc ngay sau khi kéo / chỉnh sửa mã nguồn. |
+| **`start-demo-fast.bat`** | Bỏ qua bước biên dịch lại (chỉ kiểm tra Docker + DB + khởi chạy bản build sẵn & tự mở trình duyệt trong ~10 giây). | Dùng ngay trước giờ thuyết trình khi các bản build đã có sẵn. |
+| **`stop-demo.bat`** | Tắt gọn toàn bộ 3 tiến trình (`:4000`, `:3000`, `:3001`), giải phóng cổng và xóa `.demo-pids.json` (giữ nguyên PostgreSQL/Redis container để lần bật sau tức thì). | Sau khi kết thúc buổi demo hoặc cần reset sạch tiến trình. |
+
+> **Lưu ý:** Server tĩnh `scripts/serve-mobile-web.mjs` tự cấu hình chuẩn MIME cho MediaPipe Offline (`application/wasm` cho `.wasm`, `application/octet-stream` cho `.task`, `no-cache` cho `index.html`). Log từng dịch vụ được ghi gọn vào `logs/backend.{out,err}.log`, `logs/web-portal.{out,err}.log`, `logs/mobile-web.{out,err}.log`. Xem sổ tay thao tác sân khấu đầy đủ tại [`docs_tech/DEMO_RUNBOOK.md`](docs_tech/DEMO_RUNBOOK.md).
+
+---
+
+## 4. Hướng dẫn Cài đặt, Migration, Seed & Kiểm thử Thủ công (Tuỳ chọn)
 
 ### Bước 1: Khởi chạy PostgreSQL 16 & Redis 7
 ```bash
@@ -90,7 +112,7 @@ flutter run -d chrome --web-port=3001
 
 ---
 
-## 4. Tài khoản & Dữ liệu Demo Chuẩn
+## 5. Tài khoản & Dữ liệu Demo Chuẩn
 
 - **Hội viên (`MEMBER`):** `member@fitgo.vn` / `FitGo@2026` (`1.250 FitPoints`, hạng `FREE`)
 - **Đối tác Gym (`GYM_PARTNER`):** `partner@fitgymq10.vn` / `FitGo@2026` (quản lý `FitGym Q.10`)
@@ -98,7 +120,7 @@ flutter run -d chrome --web-port=3001
 
 ---
 
-## 5. Tiến độ Chương 4 (CV08 → CV11)
+## 6. Tiến độ Chương 4 (CV08 → CV11)
 
 | Mã CV | Nội dung | Trạng thái |
 | :--- | :--- | :--- |
@@ -109,8 +131,9 @@ flutter run -d chrome --web-port=3001
 
 ---
 
-## 6. Tài liệu Bàn giao & Kịch bản Live Demo 05/12/2026
+## 7. Tài liệu Bàn giao & Kịch bản Live Demo 05/12/2026
 
+- Xem **Sổ tay vận hành Demo 1 chạm & xử lý sự cố nhanh** tại [`docs_tech/DEMO_RUNBOOK.md`](docs_tech/DEMO_RUNBOOK.md).
 - Xem hướng dẫn pre-flight, bảng kiểm chứng `E2E-1` → `E2E-8` và kịch bản trình diễn chi tiết 15 phút tại [`docs_tech/HANDOFF_CV11_DEMO_READY.md`](docs_tech/HANDOFF_CV11_DEMO_READY.md).
 - Xem đánh giá bảo mật & chất lượng tích hợp tại [`docs_tech/CV11_DIFFERENTIAL_REVIEW.md`](docs_tech/CV11_DIFFERENTIAL_REVIEW.md).
 - Xem báo cáo kỹ thuật tổng hợp tại [`Baocao.md`](Baocao.md).

@@ -495,14 +495,8 @@ class _ActivationScreenState extends State<ActivationScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0A0F172A),
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: FitGoColors.cardShadow,
             border: Border.all(
               color: membership.isPremium
                   ? FitGoColors.emeraldFit
@@ -604,12 +598,31 @@ class _ActivationScreenState extends State<ActivationScreen> {
                 ),
               ),
               if (membership.isPremium) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
-                  child: OutlinedButton(
+                  height: 40,
+                  child: TextButton.icon(
                     onPressed: () => widget.onNavigateTab(1),
-                    child: const Text('Đi tới Lộ trình tập hôm nay'),
+                    style: TextButton.styleFrom(
+                      backgroundColor: FitGoColors.emeraldSoft,
+                      foregroundColor: FitGoColors.emeraldDark,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: FitGoColors.emeraldFit.withValues(alpha: 0.4),
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                    label: const Text(
+                      'Đi tới Lộ trình tập hôm nay',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -623,16 +636,10 @@ class _ActivationScreenState extends State<ActivationScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0A0F172A),
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: FitGoColors.cardShadow,
             border: Border.all(
-              color: FitGoColors.emeraldFit.withValues(alpha: 0.55),
+              color: FitGoColors.emeraldFit.withValues(alpha: 0.5),
               width: 1.5,
             ),
           ),
@@ -711,37 +718,68 @@ class _ActivationScreenState extends State<ActivationScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: TextField(
-                      controller: _codeController,
-                      textCapitalization: TextCapitalization.characters,
-                      decoration: InputDecoration(
-                        hintText: 'Nhập mã phòng gym (VD: FITGOGYM26)…',
-                        hintStyle: const TextStyle(fontSize: 12),
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 11,
+                    child: SizedBox(
+                      height: 42,
+                      child: TextField(
+                        controller: _codeController,
+                        textCapitalization: TextCapitalization.characters,
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                          color: FitGoColors.navyFit,
                         ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                        decoration: InputDecoration(
+                          hintText: 'Nhập mã (VD: FITGOGYM26)…',
+                          hintStyle: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w400,
+                            fontSize: 12,
+                            color: Color(0xFF94A3B8),
+                          ),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 11,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: FitGoColors.slateInputBorder,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: FitGoColors.emeraldFit,
+                              width: 1.5,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed:
-                        widget.store.isActivatingCode ? null : _activateGymCode,
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
+                  SizedBox(
+                    height: 42,
+                    child: ElevatedButton(
+                      onPressed: widget.store.isActivatingCode
+                          ? null
+                          : _activateGymCode,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: FitGoColors.emeraldFit,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      widget.store.isActivatingCode
-                          ? 'Đang kiểm tra…'
-                          : 'Kích hoạt',
+                      child: Text(
+                        widget.store.isActivatingCode
+                            ? 'Đang kiểm tra…'
+                            : 'Kích hoạt',
+                        style: const TextStyle(fontSize: 12),
+                      ),
                     ),
                   ),
                 ],
@@ -749,19 +787,20 @@ class _ActivationScreenState extends State<ActivationScreen> {
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
-                child: OutlinedButton.icon(
+                height: 38,
+                child: TextButton.icon(
                   onPressed:
                       widget.store.isActivatingCode ? null : _simulateQrScan,
-                  style: OutlinedButton.styleFrom(
+                  style: TextButton.styleFrom(
+                    backgroundColor: const Color(0xFFF1F5F9),
                     foregroundColor: FitGoColors.navyFit,
-                    side: const BorderSide(color: FitGoColors.slateBorder),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   icon: const Icon(
                     Icons.qr_code_scanner,
-                    size: 17,
+                    size: 16,
                     color: FitGoColors.emeraldFit,
                   ),
                   label: const Text(
@@ -780,14 +819,8 @@ class _ActivationScreenState extends State<ActivationScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0A0F172A),
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: FitGoColors.cardShadow,
             border: Border.all(color: FitGoColors.slateBorder),
           ),
           child: Column(
@@ -913,13 +946,17 @@ class _ActivationScreenState extends State<ActivationScreen> {
               const SizedBox(height: 4),
               SizedBox(
                 width: double.infinity,
+                height: 44,
                 child: ElevatedButton(
                   onPressed: widget.store.isCheckingOutB2c
                       ? null
                       : () => _openB2cCheckoutModal(selectedPlan),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: FitGoColors.orangeFit,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                   child: Text(
                     'Đăng ký ${selectedPlan.priceText}${selectedPlan.periodText}',
@@ -929,86 +966,82 @@ class _ActivationScreenState extends State<ActivationScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
 
-        // Legal & Medical Disclaimer Card
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: FitGoColors.slateBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.privacy_tip_outlined,
-                    size: 18,
-                    color: FitGoColors.navyFit,
-                  ),
-                  const SizedBox(width: 6),
-                  const Expanded(
-                    child: Text(
-                      'Miễn trừ Y khoa & Cam kết Edge AI',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12.5,
-                        color: FitGoColors.navyFit,
-                      ),
-                    ),
-                  ),
-                  if (widget.store.medicalDisclaimerAccepted)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: FitGoColors.emeraldSoft,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Text(
-                        'Đã đồng ý',
+        // Compact 1-Row Legal & Medical Disclaimer Card (tap to view full modal)
+        InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: _showMedicalDisclaimerDialog,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: FitGoColors.slateBorder),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.privacy_tip_outlined,
+                  size: 18,
+                  color: FitGoColors.navyFit,
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Miễn trừ Y khoa & Cam kết Edge AI',
                         style: TextStyle(
-                          fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: FitGoColors.emeraldDark,
+                          fontSize: 12,
+                          color: FitGoColors.navyFit,
                         ),
                       ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'AI là trợ lý hỗ trợ kỹ thuật theo chuẩn ACSM, không thay thế PT hoặc bác sĩ. Video camera xử lý 100% trên thiết bị — không gửi lên máy chủ (Luật BVDLCN 91/2025/QH15).',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: FitGoColors.slateText,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 6),
-              TextButton(
-                onPressed: _showMedicalDisclaimerDialog,
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: const Size(0, 28),
-                ),
-                child: const Text(
-                  'Xem & xác nhận Tuyên bố Pháp lý & Đạo đức số',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: FitGoColors.emeraldDark,
+                      Text(
+                        'AI hỗ trợ theo ACSM • Video 100% cục bộ (Luật 91/2025)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: FitGoColors.slateMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 6),
+                if (widget.store.medicalDisclaimerAccepted)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: FitGoColors.emeraldSoft,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      'Đã đồng ý',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: FitGoColors.emeraldDark,
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: FitGoColors.slateMuted,
+                ),
+              ],
+            ),
           ),
         ),
+        const SizedBox(height: 8),
       ],
     );
   }
