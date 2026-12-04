@@ -215,13 +215,24 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                 color: FitGoColors.emeraldSoft,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text(
-                'E-Voucher Hợp Lệ (${redeemed.status})',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: FitGoColors.emeraldDark,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.check_circle_outline,
+                    size: 14,
+                    color: FitGoColors.emeraldDark,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    'Đổi E-Voucher Thành Công (${redeemed.status})',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: FitGoColors.emeraldDark,
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 8),
@@ -313,7 +324,7 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: FitGoColors.navyFit,
               ),
-              child: const Text('Đóng'),
+              child: const Text('Đóng & Tiếp tục tập'),
             ),
           ),
         ],
@@ -568,7 +579,14 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: FitGoColors.navyFit,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x220F172A),
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -580,24 +598,36 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Số dư ví FitPoints',
+                        'Số dư ví thưởng của bạn',
                         style: TextStyle(fontSize: 11.5, color: Color(0xFFCBD5E1)),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        '${widget.store.fitPoints} FitPoints',
-                        style: const TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontWeight: FontWeight.w800,
-                          fontSize: 22,
-                          color: FitGoColors.orangeFit,
-                        ),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.monetization_on_rounded,
+                            color: FitGoColors.orangeFit,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${widget.store.fitPoints} FitPoints',
+                            style: const TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 21,
+                              color: FitGoColors.orangeFit,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
                       ),
                       Text(
                         'Hôm nay: ${widget.store.dailyEarnedPoints}/${widget.store.dailyCap} FitPoints',
                         style: const TextStyle(
                           fontSize: 10.5,
                           color: Color(0xFF94A3B8),
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -666,6 +696,30 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
         ),
         const SizedBox(height: 12),
 
+        const Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Ưu đãi Đối tác Thực tế (B2B)',
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+                color: FitGoColors.navyFit,
+              ),
+            ),
+            Text(
+              'Đổi mã QR ngay',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: FitGoColors.emeraldDark,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+
         // 3 Category Filters
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -707,6 +761,13 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x080F172A),
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
+                  ),
+                ],
                 border: Border.all(color: FitGoColors.slateBorder),
               ),
               child: Row(
@@ -742,10 +803,14 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                       children: [
                         Text(
                           '${v.brand} • ${v.category.label} • Còn ${v.stock}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
-                            color: FitGoColors.emeraldDark,
+                            color: v.category == VoucherCategory.fnb
+                                ? FitGoColors.emeraldDark
+                                : v.category == VoucherCategory.nutritionRetail
+                                    ? FitGoColors.orangeFit
+                                    : const Color(0xFF1D4ED8),
                           ),
                         ),
                         Text(
@@ -782,7 +847,10 @@ class _RewardHubScreenState extends State<RewardHubScreen> {
                     ),
                     child: Text(
                       v.stock <= 0 ? 'Hết lượt' : '${v.costPoints} đ',
-                      style: const TextStyle(fontSize: 11.5),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ],

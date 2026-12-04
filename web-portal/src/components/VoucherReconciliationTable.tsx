@@ -71,9 +71,15 @@ export function VoucherReconciliationTable({
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
-          Đơn vị: FitPoints
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+            <span className="w-2 h-2 rounded-full bg-emeraldFit animate-pulse" aria-hidden="true" />
+            Live Sync
+          </span>
+          <span className="px-2.5 py-1 rounded-full bg-slate-100 text-navyFit text-xs font-bold">
+            Đơn vị: FitPoints
+          </span>
+        </div>
       </div>
 
       {/* Category Filters */}

@@ -86,6 +86,8 @@ class _MainShellState extends State<MainShell> {
             bottom: false,
             child: Column(
               children: [
+                if (isWideDesktop)
+                  _PhoneStatusBar(isDark: _currentIndex == 2),
                 if (!widget.store.apiHealth.online && _currentIndex != 2)
                   _OfflineBanner(store: widget.store),
                 Expanded(
@@ -315,6 +317,7 @@ class _DesktopDemoTopBar extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: FitGoColors.orangeFit,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -394,13 +397,13 @@ class _FitGoBottomNav extends StatelessWidget {
         child: Row(
           children: [
             _NavItem(
-              icon: Icons.verified_user_outlined,
+              icon: Icons.verified_outlined,
               label: 'Kích hoạt',
               selected: currentIndex == 0,
               onTap: () => onTap(0),
             ),
             _NavItem(
-              icon: Icons.calendar_today_outlined,
+              icon: Icons.home_outlined,
               label: 'Lộ trình',
               selected: currentIndex == 1,
               onTap: () => onTap(1),
@@ -412,30 +415,46 @@ class _FitGoBottomNav extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 44,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: currentIndex == 2
-                            ? FitGoColors.emeraldFit
-                            : FitGoColors.orangeFit,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.center_focus_strong,
-                        color: Colors.white,
-                        size: 20,
+                    Transform.translate(
+                      offset: const Offset(0, -10),
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: currentIndex == 2
+                              ? FitGoColors.emeraldFit
+                              : FitGoColors.orangeFit,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.white, width: 3.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: (currentIndex == 2
+                                      ? FitGoColors.emeraldFit
+                                      : FitGoColors.orangeFit)
+                                  .withValues(alpha: 0.35),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.center_focus_strong,
+                          color: Colors.white,
+                          size: 22,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'AI Pose',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: currentIndex == 2
-                            ? FitGoColors.emeraldFit
-                            : FitGoColors.orangeFit,
+                    Transform.translate(
+                      offset: const Offset(0, -6),
+                      child: Text(
+                        'AI Pose',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: currentIndex == 2
+                              ? FitGoColors.emeraldFit
+                              : FitGoColors.orangeFit,
+                        ),
                       ),
                     ),
                   ],
@@ -443,7 +462,7 @@ class _FitGoBottomNav extends StatelessWidget {
               ),
             ),
             _NavItem(
-              icon: Icons.restaurant_menu_outlined,
+              icon: Icons.restaurant_outlined,
               label: 'Dinh dưỡng',
               selected: currentIndex == 3,
               onTap: () => onTap(3),
@@ -456,6 +475,65 @@ class _FitGoBottomNav extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PhoneStatusBar extends StatelessWidget {
+  const _PhoneStatusBar({required this.isDark});
+
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = isDark ? Colors.white : FitGoColors.navyFit;
+    return Container(
+      color: isDark ? FitGoColors.navyFit : FitGoColors.slateBg,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            '09:41',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: fg,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          Container(
+            width: 92,
+            height: 20,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF020617) : FitGoColors.navyFit,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            alignment: Alignment.centerRight,
+            child: Container(
+              width: 7,
+              height: 7,
+              decoration: const BoxDecoration(
+                color: FitGoColors.emeraldFit,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.wifi, size: 14, color: fg),
+              const SizedBox(width: 5),
+              const Icon(
+                Icons.battery_charging_full,
+                size: 16,
+                color: FitGoColors.emeraldFit,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

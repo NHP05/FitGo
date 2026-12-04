@@ -205,7 +205,7 @@ class WorkoutPlanScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Chào ${store.profile.fullName}, cùng giữ kỷ luật nhé!',
+                    'Chào buổi tập, ${store.profile.fullName} 👋',
                     style: const TextStyle(
                       fontSize: 12,
                       color: FitGoColors.slateMuted,
@@ -251,6 +251,7 @@ class WorkoutPlanScreen extends StatelessWidget {
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         color: FitGoColors.orangeFit,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -397,27 +398,29 @@ class WorkoutPlanScreen extends StatelessWidget {
               Row(
                 children: List.generate(days.length, (i) {
                   final isToday = i == 6;
+                  final todayDone = isToday && store.dailyEarnedPoints > 0;
                   return Expanded(
                     child: Container(
                       margin: EdgeInsets.only(right: i == 6 ? 0 : 4),
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       decoration: BoxDecoration(
-                        color: isToday
+                        color: isToday && !todayDone
                             ? const Color(0xFF1E293B)
                             : FitGoColors.emeraldFit,
                         borderRadius: BorderRadius.circular(8),
-                        border: isToday
+                        border: isToday && !todayDone
                             ? Border.all(color: FitGoColors.orangeFit)
                             : null,
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        days[i],
+                        todayDone ? 'CN ✓' : days[i],
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color:
-                              isToday ? FitGoColors.orangeFit : Colors.white,
+                          color: isToday && !todayDone
+                              ? FitGoColors.orangeFit
+                              : Colors.white,
                         ),
                       ),
                     ),
@@ -438,6 +441,7 @@ class WorkoutPlanScreen extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: FitGoColors.emeraldFit,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -465,6 +469,13 @@ class WorkoutPlanScreen extends StatelessWidget {
               colors: [FitGoColors.emeraldFit, Color(0xFF0D9488)],
             ),
             borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: FitGoColors.emeraldFit.withValues(alpha: 0.25),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Row(
             children: [
@@ -472,17 +483,27 @@ class WorkoutPlanScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      store.isSamplePlan
-                          ? 'LỘ TRÌNH TÂN THỦ • ACSM'
-                          : 'LỘ TRÌNH CÁ NHÂN HÓA',
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white70,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        store.isSamplePlan
+                            ? 'AI COACH • LỊCH MẪU TÂN THỦ'
+                            : 'AI COACH • LỘ TRÌNH CÁ NHÂN HÓA',
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Text(
                       store.todayPlanTitle,
                       style: const TextStyle(
@@ -540,6 +561,13 @@ class WorkoutPlanScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x080F172A),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                   border: Border.all(color: FitGoColors.slateBorder),
                 ),
                 child: Row(
@@ -566,14 +594,42 @@ class WorkoutPlanScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            ex.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                              color: FitGoColors.navyFit,
-                            ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  ex.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                    color: FitGoColors.navyFit,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: FitGoColors.emeraldSoft,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'AI Pose',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: FitGoColors.emeraldDark,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 2),
                           Text(
                             '${ex.prescription} • ${ex.targetMuscles}',
                             style: const TextStyle(
@@ -592,8 +648,8 @@ class WorkoutPlanScreen extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
-                        Icons.videocam_outlined,
-                        size: 18,
+                        Icons.play_arrow_rounded,
+                        size: 20,
                         color: FitGoColors.orangeFit,
                       ),
                     ),

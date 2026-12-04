@@ -373,80 +373,116 @@ class _ActivationScreenState extends State<ActivationScreen> {
       children: [
         // Hero card + Account switcher
         Container(
-          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: FitGoColors.navyFit,
             borderRadius: BorderRadius.circular(24),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: FitGoColors.emeraldFit.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        widget.store.isAuthenticated
-                            ? '${widget.store.profile.fullName} • ${widget.store.profile.email}'
-                            : 'Chưa đăng nhập • Chế độ khách',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF34D399),
-                        ),
-                      ),
-                    ),
+              Positioned(
+                right: -24,
+                bottom: -24,
+                child: Container(
+                  width: 112,
+                  height: 112,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: FitGoColors.emeraldFit.withValues(alpha: 0.16),
                   ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () => showFitGoAuthDialog(context, widget.store),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: const Color(0xFF1E293B),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      minimumSize: const Size(0, 28),
-                    ),
-                    child: Text(
-                      widget.store.isAuthenticated ? 'Tài khoản' : 'Đăng nhập',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'Kích hoạt đặc quyền FitGo Premium',
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                  color: Colors.white,
                 ),
               ),
-              const SizedBox(height: 4),
-              const Text(
-                'Tập có kỷ luật – Nhận quà mỗi ngày. Chọn kích hoạt qua phòng gym đối tác (B2B2C) hoặc gói cá nhân (B2C).',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFFCBD5E1),
-                  height: 1.4,
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color:
+                                  FitGoColors.emeraldFit.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.auto_awesome,
+                                  size: 13,
+                                  color: FitGoColors.emeraldFit,
+                                ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    widget.store.isAuthenticated
+                                        ? '${widget.store.profile.fullName} • ${widget.store.profile.email}'
+                                        : 'Chưa đăng nhập • Chế độ khách',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF34D399),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: () =>
+                              showFitGoAuthDialog(context, widget.store),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            backgroundColor: const Color(0xFF1E293B),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            minimumSize: const Size(0, 28),
+                          ),
+                          child: Text(
+                            widget.store.isAuthenticated
+                                ? 'Tài khoản'
+                                : 'Đăng nhập',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Kích hoạt đặc quyền Hội viên FitGo',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Tập có kỷ luật – Nhận quà mỗi ngày. Liên kết phòng gym đối tác (B2B2C) hoặc chọn gói cá nhân (B2C).',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFFCBD5E1),
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -460,6 +496,13 @@ class _ActivationScreenState extends State<ActivationScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0A0F172A),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
             border: Border.all(
               color: membership.isPremium
                   ? FitGoColors.emeraldFit
@@ -581,6 +624,13 @@ class _ActivationScreenState extends State<ActivationScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0A0F172A),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
             border: Border.all(
               color: FitGoColors.emeraldFit.withValues(alpha: 0.55),
               width: 1.5,
@@ -609,7 +659,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Khối A: Mã tài trợ Phòng Gym (B2B2C)',
+                          'Mã đối tác Phòng Gym (B2B2C)',
                           style: TextStyle(
                             fontFamily: 'Montserrat',
                             fontWeight: FontWeight.w700,
@@ -731,6 +781,13 @@ class _ActivationScreenState extends State<ActivationScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0A0F172A),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
             border: Border.all(color: FitGoColors.slateBorder),
           ),
           child: Column(
@@ -750,7 +807,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Text(
-                      'Khối B: Nâng cấp Cá nhân (B2C)',
+                      'Gói B2C Trực tiếp',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -844,6 +901,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
                               fontWeight: FontWeight.w800,
                               fontSize: 12.5,
                               color: FitGoColors.navyFit,
+                              fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
                         ],

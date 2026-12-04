@@ -38,6 +38,13 @@ class NutritionSocialScreen extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0A0F172A),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
             border: Border.all(color: FitGoColors.slateBorder),
           ),
           child: Column(
@@ -46,14 +53,25 @@ class NutritionSocialScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Macro hôm nay',
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: FitGoColors.navyFit,
-                    ),
+                  const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.restaurant,
+                        size: 16,
+                        color: FitGoColors.emeraldFit,
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'Mục tiêu Dinh dưỡng hôm nay',
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                          color: FitGoColors.navyFit,
+                        ),
+                      ),
+                    ],
                   ),
                   Text(
                     '${store.currentCalories} / 2.100 kcal',
@@ -61,6 +79,7 @@ class NutritionSocialScreen extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: FitGoColors.emeraldDark,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -172,6 +191,13 @@ class NutritionSocialScreen extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0A0F172A),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
             border: Border.all(color: FitGoColors.slateBorder),
           ),
           child: Column(
@@ -235,12 +261,16 @@ class NutritionSocialScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: entry.isCurrentUser
                         ? FitGoColors.emeraldSoft
-                        : FitGoColors.slateBg,
+                        : entry.rank == 1
+                            ? const Color(0xFFFFFBEB)
+                            : FitGoColors.slateBg,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: entry.isCurrentUser
                           ? FitGoColors.emeraldFit
-                          : FitGoColors.slateBorder,
+                          : entry.rank == 1
+                              ? const Color(0xFFFDE68A)
+                              : FitGoColors.slateBorder,
                       width: entry.isCurrentUser ? 1.5 : 1,
                     ),
                   ),
@@ -295,6 +325,7 @@ class NutritionSocialScreen extends StatelessWidget {
                           color: entry.isCurrentUser
                               ? FitGoColors.emeraldDark
                               : FitGoColors.orangeFit,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -350,6 +381,7 @@ class _MacroBox extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 fontSize: 12,
                 color: fg,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],

@@ -4,7 +4,6 @@ import '../ai/exercise_analyzers.dart';
 import '../ai/pose_bridge.dart';
 import '../ai/pose_landmark.dart';
 import '../ai/workout_session_tracker.dart';
-import '../data/seed_data.dart';
 import '../models/fitgo_models.dart';
 import '../services/fitgo_state_store.dart';
 import '../theme/fitgo_theme.dart';
@@ -628,7 +627,7 @@ class _AiPoseScreenState extends State<AiPoseScreen> {
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
                     ),
-                    items: FitGoSeedData.exercises
+                    items: store.exercises
                         .map(
                           (item) => DropdownMenuItem(
                             value: item,
@@ -1418,6 +1417,15 @@ class _PoseSkeletonPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final dotPaint = Paint()
+      ..color = FitGoColors.emeraldFit.withValues(alpha: 0.16)
+      ..style = PaintingStyle.fill;
+    for (double y = 10; y < size.height; y += 18) {
+      for (double x = 10; x < size.width; x += 18) {
+        canvas.drawCircle(Offset(x, y), 1.0, dotPaint);
+      }
+    }
+
     final lineColor =
         isCorrect ? FitGoColors.emeraldFit : FitGoColors.orangeFit;
     final bonePaint = Paint()

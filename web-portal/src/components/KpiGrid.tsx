@@ -15,7 +15,7 @@ export function KpiGrid({ kpis }: KpiGridProps) {
       aria-label="Chỉ số hiệu quả đối tác B2B"
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
     >
-      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-shadow duration-150 hover:shadow-md">
         <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
           <span>Mã B2B2C đã kích hoạt</span>
           <Users className="w-4 h-4 text-emeraldFit" aria-hidden="true" />
@@ -30,7 +30,7 @@ export function KpiGrid({ kpis }: KpiGridProps) {
         </div>
       </div>
 
-      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-shadow duration-150 hover:shadow-md">
         <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
           <span>Tỷ lệ duy trì (Retention)</span>
           <TrendingUp className="w-4 h-4 text-emeraldFit" aria-hidden="true" />
@@ -44,7 +44,7 @@ export function KpiGrid({ kpis }: KpiGridProps) {
         </div>
       </div>
 
-      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-shadow duration-150 hover:shadow-md">
         <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
           <span>Lượt đổi E-Voucher B2B</span>
           <TicketCheck className="w-4 h-4 text-orangeFit" aria-hidden="true" />
@@ -57,7 +57,7 @@ export function KpiGrid({ kpis }: KpiGridProps) {
         </div>
       </div>
 
-      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition-shadow duration-150 hover:shadow-md">
         <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
           <span>Doanh thu ước tính B2B</span>
           <Wallet className="w-4 h-4 text-emeraldFit" aria-hidden="true" />
