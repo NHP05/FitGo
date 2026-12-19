@@ -29,6 +29,23 @@ enum ExperienceLevel {
   ADVANCED
 }
 
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum ExerciseGroup {
+  LEG
+  CHEST
+  SHOULDER
+  CORE
+}
+
+enum ExerciseMeasurement {
+  REPS
+  SECONDS
+}
+
 enum GymPartnerTier {
   PILOT
   STANDARD
@@ -82,6 +99,7 @@ enum PaymentProvider {
   MOMO
   ZALOPAY
   VNPAY
+  BANK_TRANSFER
 }
 
 enum SubscriptionOrderStatus {
@@ -100,6 +118,7 @@ model User {
   role                        UserRole        @default(MEMBER)
   membershipTier              MembershipTier  @default(FREE) @map("membership_tier")
   membershipExpiresAt         DateTime?       @map("membership_expires_at")
+  aiTurnsRemaining            Int             @default(10) @map("ai_turns_remaining")
   homeGymId                   String?         @map("home_gym_id")
   streakDays                  Int             @default(0) @map("streak_days")
   longestStreak               Int             @default(0) @map("longest_streak")
@@ -109,8 +128,18 @@ model User {
   sessionsPerWeek             Int             @default(3) @map("sessions_per_week")
   heightCm                    Int?            @map("height_cm")
   weightKg                    Decimal?        @map("weight_kg") @db.Decimal(5, 2)
+  age                         Int?
+  gender                      Gender?
+  bmi                         Float?
+  targetKcal                  Int?            @map("target_kcal")
+  targetProteinG              Int?            @map("target_protein_g")
+  linkedBankName              String?         @map("linked_bank_name") @db.VarChar(60)
+  linkedBankLast4             String?         @map("linked_bank_last4") @db.VarChar(8)
+  autoRenew                   Boolean         @default(false) @map("auto_renew")
   medicalDisclaimerAccepted   Boolean         @default(false) @map("medical_disclaimer_accepted")
   medicalDisclaimerAcceptedAt DateTime?       @map("medical_disclaimer_accepted_at")
+  privacyConsentAccepted      Boolean         @default(false) @map("privacy_consent_accepted")
+  privacyConsentAcceptedAt    DateTime?       @map("privacy_consent_accepted_at")
   profileCompleted            Boolean         @default(false) @map("profile_completed")
   isActive                    Boolean         @default(true) @map("is_active")
   createdAt                   DateTime        @default(now()) @map("created_at")
@@ -124,6 +153,7 @@ model User {
   wallet             Wallet?
   voucherRedemptions VoucherRedemption[]
   subscriptionOrders SubscriptionOrder[]
+  mealLogs           MealLog[]
 
   @@index([homeGymId, streakDays])
   @@index([role])
@@ -177,24 +207,30 @@ model MembershipCode {
 }
 
 model Exercise {
-  id               String          @id @default(cuid())
-  code             String          @unique @db.VarChar(40)
-  name             String          @db.VarChar(120)
-  targetMuscles    String          @map("target_muscles") @db.VarChar(120)
-  difficulty       ExperienceLevel @default(BEGINNER)
-  prescription     String          @db.VarChar(80)
-  targetReps       Int             @default(12) @map("target_reps")
-  pointsPerRep     Int             @default(10) @map("points_per_rep")
-  baseRewardPoints Int             @default(50) @map("base_reward_points")
-  guideSummary     String          @map("guide_summary") @db.Text
-  safetyNote       String          @map("safety_note") @db.Text
-  isActive         Boolean         @default(true) @map("is_active")
-  sortOrder        Int             @default(1) @map("sort_order")
-  createdAt        DateTime        @default(now()) @map("created_at")
+  id               String              @id @default(cuid())
+  code             String              @unique @db.VarChar(40)
+  name             String              @db.VarChar(120)
+  groupCode        ExerciseGroup       @default(LEG) @map("group_code")
+  groupName        String              @default("Tập chân") @map("group_name") @db.VarChar(60)
+  measurementType  ExerciseMeasurement @default(REPS) @map("measurement_type")
+  videoUrl         String?             @map("video_url") @db.VarChar(255)
+  isTodayFeatured  Boolean             @default(false) @map("is_today_featured")
+  targetMuscles    String              @map("target_muscles") @db.VarChar(120)
+  difficulty       ExperienceLevel     @default(BEGINNER)
+  prescription     String              @db.VarChar(80)
+  targetReps       Int                 @default(12) @map("target_reps")
+  pointsPerRep     Int                 @default(10) @map("points_per_rep")
+  baseRewardPoints Int                 @default(50) @map("base_reward_points")
+  guideSummary     String              @map("guide_summary") @db.Text
+  safetyNote       String              @map("safety_note") @db.Text
+  isActive         Boolean             @default(true) @map("is_active")
+  sortOrder        Int                 @default(1) @map("sort_order")
+  createdAt        DateTime            @default(now()) @map("created_at")
 
   aiLogs AiLog[]
 
   @@index([isActive, sortOrder])
+  @@index([groupCode, sortOrder])
   @@map("exercises")
 }
 
@@ -341,4 +377,39 @@ model SubscriptionOrder {
 
   @@index([userId, createdAt])
   @@map("subscription_orders")
+}
+
+model FoodItem {
+  id             String   @id @default(cuid())
+  code           String   @unique @db.VarChar(60)
+  name           String   @db.VarChar(120)
+  kcalPer100g    Int      @map("kcal_per_100g")
+  proteinPer100g Float    @map("protein_per_100g")
+  carbsPer100g   Float    @map("carbs_per_100g")
+  fatPer100g     Float    @map("fat_per_100g")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  mealLogs MealLog[]
+
+  @@index([isActive])
+  @@map("food_items")
+}
+
+model MealLog {
+  id               String   @id @default(cuid())
+  userId           String   @map("user_id")
+  foodItemId       String   @map("food_item_id")
+  foodNameSnapshot String   @map("food_name_snapshot") @db.VarChar(120)
+  grams            Int
+  kcal             Int
+  proteinG         Float    @map("protein_g")
+  loggedDateKey    String   @map("logged_date_key") @db.VarChar(12)
+  loggedAt         DateTime @default(now()) @map("logged_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  foodItem FoodItem @relation(fields: [foodItemId], references: [id], onDelete: Restrict)
+
+  @@index([userId, loggedDateKey])
+  @@map("meal_logs")
 }

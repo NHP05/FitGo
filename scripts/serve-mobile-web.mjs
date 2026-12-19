@@ -44,12 +44,13 @@ const NO_CACHE_FILES = new Set([
   'pose_bridge.js',
 ]);
 
-function sendFile(res, filePath, method) {
+function sendFile(req, res, filePath, method) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
   const baseName = path.basename(filePath);
   const headers = {
     'Content-Type': contentType,
+    'Accept-Ranges': 'bytes',
     'X-Content-Type-Options': 'nosniff',
   };
 
@@ -68,7 +69,57 @@ function sendFile(res, filePath, method) {
       return;
     }
 
-    headers['Content-Length'] = stats.size;
+    const totalSize = stats.size;
+    const rangeHeader = req.headers.range;
+
+    if (rangeHeader && /^bytes=\d*-\d*$/.test(rangeHeader)) {
+      const [rawStart, rawEnd] = rangeHeader.replace(/^bytes=/, '').split('-');
+      let start = rawStart === '' ? 0 : Number.parseInt(rawStart, 10);
+      let end = rawEnd === '' ? totalSize - 1 : Number.parseInt(rawEnd, 10);
+
+      if (rawStart === '' && rawEnd !== '') {
+        const suffixLength = Number.parseInt(rawEnd, 10);
+        start = Math.max(0, totalSize - suffixLength);
+        end = totalSize - 1;
+      }
+
+      if (
+        Number.isNaN(start) ||
+        Number.isNaN(end) ||
+        start < 0 ||
+        start >= totalSize ||
+        end < start
+      ) {
+        res.writeHead(416, { 'Content-Range': `bytes */${totalSize}` });
+        res.end();
+        return;
+      }
+
+      end = Math.min(end, totalSize - 1);
+      const chunkSize = end - start + 1;
+      res.writeHead(206, {
+        ...headers,
+        'Content-Range': `bytes ${start}-${end}/${totalSize}`,
+        'Content-Length': chunkSize,
+      });
+
+      if (method === 'HEAD') {
+        res.end();
+        return;
+      }
+
+      const stream = fs.createReadStream(filePath, { start, end });
+      stream.on('error', () => {
+        if (!res.headersSent) {
+          res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        }
+        res.end('Internal Server Error');
+      });
+      stream.pipe(res);
+      return;
+    }
+
+    headers['Content-Length'] = totalSize;
     res.writeHead(200, headers);
     if (method === 'HEAD') {
       res.end();
@@ -111,7 +162,8 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  const normalizedRel = reqPathname === '/' ? 'index.html' : reqPathname.replace(/^\/+/, '');
+  const normalizedRel =
+    reqPathname === '/' ? 'index.html' : reqPathname.replace(/^\/+/, '');
   const candidate = path.resolve(ROOT_DIR, normalizedRel);
 
   // Guard against directory traversal
@@ -122,13 +174,13 @@ const server = http.createServer((req, res) => {
   }
 
   if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-    sendFile(res, candidate, method);
+    sendFile(req, res, candidate, method);
     return;
   }
 
   // SPA fallback only for extensionless client routes; missing static assets return real 404
   if (path.extname(normalizedRel) === '') {
-    sendFile(res, path.join(ROOT_DIR, 'index.html'), method);
+    sendFile(req, res, path.join(ROOT_DIR, 'index.html'), method);
     return;
   }
 
@@ -137,5 +189,7 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`[FitGo Mobile Web] Serving ${ROOT_DIR} at http://localhost:${PORT}`);
+  console.log(
+    `[FitGo Mobile Web] Serving ${ROOT_DIR} at http://localhost:${PORT}`,
+  );
 });

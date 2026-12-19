@@ -8,7 +8,7 @@
 
 ## 1. Tổng quan Kiến trúc CSDL & Chuẩn hóa 3NF
 
-CSDL FitGo chạy trên **PostgreSQL 16** thông qua **Prisma ORM** (schema tại `backend/prisma/schema.prisma`), gồm **11 bảng chuẩn hóa đạt chuẩn 3NF** (Third Normal Form) chia thành 4 cụm nghiệp vụ chính:
+CSDL FitGo chạy trên **PostgreSQL 16** thông qua **Prisma ORM** (schema tại `backend/prisma/schema.prisma`), gồm **13 bảng chuẩn hóa đạt chuẩn 3NF** (Third Normal Form) chia thành 5 cụm nghiệp vụ chính (nâng cấp V2 bổ sung `food_items`, `meal_logs`, hạn mức `ai_turns_remaining`, 12 bài tập 4 nhóm cơ và thông tin ngân hàng che 4 số cuối):
 
 1. **Định danh & Hợp tác B2B2C / B2C (`users`, `gym_partners`, `membership_codes`, `subscription_orders`):**
    - Tách riêng thực thể phòng gym đối tác (`gym_partners`) và từng mã kích hoạt (`membership_codes`) để đảm bảo tính duy nhất toàn cục (`code UNIQUE`), truy vết chính xác hội viên nào đã kích hoạt mã nào (`activated_by_user_id`, `activated_at`) và phục vụ đối soát doanh thu B2B theo từng phòng gym.
@@ -24,6 +24,12 @@ CSDL FitGo chạy trên **PostgreSQL 16** thông qua **Prisma ORM** (schema tạ
 4. **Reward Hub & Đối soát E-Voucher B2B (`vouchers`, `voucher_redemptions`):**
    - `vouchers` phân nhóm theo 3 ngành hàng (`F_AND_B`, `NUTRITION_MART`, `APPAREL`) với ràng buộc `CHECK (stock >= 0)` và `CHECK (cost_fit_points > 0)`.
    - `voucher_redemptions` lưu snapshot chi phí tại thời điểm đổi (`cost_fit_points`, `balance_before`, `balance_after`), mã đối soát duy nhất (`redemption_code`), chuỗi QR (`qr_payload`), và gắn `gym_partner_id` để Web Portal phòng gym đối soát theo thời gian thực.
+
+5. **Dinh dưỡng Cá nhân hóa Premium (`food_items`, `meal_logs` — bổ sung V2):**
+   - `food_items` lưu danh mục 12 thực phẩm Việt chuẩn hóa (`kcal_per_100g`, `protein_per_100g`, `carbs_per_100g`, `fat_per_100g`).
+   - `meal_logs` ghi nhật ký ăn uống theo ngày `UTC+7` (`logged_date_key`), có ràng buộc `CHECK (grams > 0)` và composite index `(user_id, logged_date_key)`, bảo vệ bằng `PremiumGuard` (`403 PREMIUM_REQUIRED`) và kiểm tra quyền sở hữu khi xóa.
+   - Bảng `users` mở rộng thêm: `ai_turns_remaining` (`CHECK >= 0`, mặc định `10` cho gói Free), `age`, `gender`, `bmi`, `target_kcal`, `target_protein_g` (Mifflin-St Jeor), `linked_bank_name`, `linked_bank_last4` (tuyệt đối không lưu số tài khoản gốc), `auto_renew`, `privacy_consent_accepted` / `privacy_consent_accepted_at`.
+   - Bảng `exercises` mở rộng đầy đủ **12 bài tập thuộc 4 nhóm cơ** (`group_code`: `LEG | CHEST | SHOULDER | CORE`, `measurement_type`: `REPS | SECONDS`, `video_url`, `is_today_featured`).
 
 ### Chiến lược Đánh Chỉ mục (Indexing Strategy)
 - **Khóa duy nhất (`UNIQUE`):** `users.email`, `gym_partners.code_prefix`, `membership_codes.code`, `exercises.code`, `wallets.user_id`, `vouchers.code`, `voucher_redemptions.redemption_code`, `subscription_orders.order_code`.

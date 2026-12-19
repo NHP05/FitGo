@@ -217,6 +217,26 @@ export async function fetchPortalRedemptions(
   return data.redemptions ?? [];
 }
 
+export async function markPortalRedemptionUsed(
+  token: string,
+  redemptionCode: string,
+): Promise<VoucherRedemptionRecord> {
+  const res = await fetchWithTimeout(
+    `${API_BASE_URL}/portal/redemptions/${encodeURIComponent(redemptionCode)}/use`,
+    {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  if (!res.ok) {
+    throw new PortalApiError(res.status, await parseErrorMessage(res));
+  }
+  const data = (await res.json()) as {
+    redemption: VoucherRedemptionRecord;
+  };
+  return data.redemption;
+}
+
 export async function resetDemoDatabase(): Promise<void> {
   const res = await fetchWithTimeout(
     `${API_BASE_URL}/demo/reset`,

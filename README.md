@@ -1,7 +1,7 @@
 # FitGo (CO3027) — *"Tập có kỷ luật – Nhận quà mỗi ngày"*
 
 > **Đồ án môn Thương mại Điện tử (CO3027 — Nhóm G4, ĐH Bách Khoa TP.HCM)**  
-> Trạng thái hiện tại: **Hoàn thành Toàn bộ Chương 4 (CV08 → CV11 — Sẵn sàng Live Demo 05/12/2026)**: Kết nối End-to-End 3 tầng (`Flutter Mobile Web :3001` ↔ `Next.js Partner Portal :3000` ↔ `NestJS :4000` + PostgreSQL 16 + Redis 7), tích hợp Edge AI MediaPipe 33 Landmarks Offline-Ready & xác thực đầy đủ qua Chrome CDP (`E2E-1` → `E2E-8`).
+> Trạng thái hiện tại: **FitGo V2 Full Production Ready**: Kết nối End-to-End 3 tầng (`Flutter Mobile Web :3001` ↔ `Next.js Partner Portal :3000` ↔ `NestJS :4000` + PostgreSQL 16 [13 bảng 3NF] + Redis 7), Edge AI MediaPipe 33 Landmarks cho **12 bài tập 4 nhóm cơ** kèm Split-Screen kéo thả + video hướng dẫn `squat.mp4`, Dinh dưỡng Mifflin-St Jeor (Premium), Hạn mức 10 lượt AI Free, Liên kết ngân hàng che 4 số cuối, Quyền xóa dữ liệu cá nhân, và Đối soát E-Voucher `ISSUED → USED` trên Web Portal.
 
 ---
 
@@ -95,7 +95,7 @@ npm run start:prod
 ```bash
 cd backend
 npm test          # Kiểm tra Redis Graceful Fallback
-npm run test:e2e  # Chạy 14 kịch bản Integration/E2E (RBAC, Daily Cap, Double-Spend Concurrency...)
+npm run test:e2e  # Chạy 18 kịch bản Integration/E2E (RBAC, Daily Cap, Double-Spend, Free AI Quota, PremiumGuard, Nutrition, Right to Erasure, Portal ISSUED->USED)
 ```
 
 ### Bước 4: Chạy Next.js Web Portal B2B (`:3000`) & Flutter Mobile App (`:3001`)

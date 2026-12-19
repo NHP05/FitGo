@@ -33,14 +33,24 @@
 - **State Machine có Hysteresis:** Ngưỡng vào trạng thái xuống (`< 145°`) và ngưỡng xác nhận đứng lên (`> 155°`) tách biệt nhau một vùng đệm $10^\circ$, tránh nhảy trạng thái liên tục quanh biên.
 - **Min-Rep Debounce:** Khoảng cách tối thiểu giữa 2 rep hợp lệ là **`600 ms`** (`minRepIntervalMs = 600`) để chặn rung lắc nhiễu.
 
-### 2.3. Bảng Ngưỡng Chấm điểm 4 Bài tập (Khớp DB CV09)
+### 2.3. Bảng Ngưỡng Chấm điểm 12 Bài tập thuộc 4 Nhóm cơ (V2 Full Production)
 
-| Mã bài tập (`exerciseCode`) | Khớp đo chính | Chu kỳ / Cơ chế đếm | Mã lỗi tư thế (`postureErrors`) & Ngưỡng bắt lỗi |
+| Nhóm cơ | Mã bài tập (`exerciseCode`) | Cơ chế đếm | Khớp đo chính & Ngưỡng / Lỗi tư thế (`postureErrors`) |
 | :--- | :--- | :--- | :--- |
-| **`SQUAT`** | Gối (`23-25-27` / `24-26-28`) & Lưng (`11-23-25` / `12-24-26`) | `STANDING (>155°)` → `DESCENDING (<145°)` → `BOTTOM (≤100°)` → `STANDING (>155°)` (`+1 rep`) | `BACK_LEAN_FORWARD` (`backAngle < 135°` hoặc `torsoTilt > 45°` khi hạ); `SHALLOW_SQUAT` (xuống `< 135°` rồi đứng lên mà chưa chạm `≤ 100°`) |
-| **`PUSHUP`** | Khuỷu tay (`11-13-15` / `12-14-16`) & Thân (`11-23-27`) | `TOP (>155°)` → `DESCENDING (<145°)` → `BOTTOM (≤98°)` → `TOP (>155°)` (`+1 rep`) | `HIP_SAG_OR_PIKE` (`bodyAngle < 155°`); `SHALLOW_PUSHUP` (xuống `< 135°` nhưng chưa chạm `≤ 98°`) |
-| **`PLANK`** | Thân (`11-23-27` / `12-24-28`) & Phương ngang | **Hold Timer:** cộng giây tích lũy khi nằm ngang (`|dx| > 0.85|dy|`) và `158° ≤ bodyAngle ≤ 185°` | `HIP_SAG_OR_PIKE` (`bodyAngle < 158°` → tạm dừng đếm); `NOT_HORIZONTAL` (chưa vào tư thế nằm ngang) |
-| **`LUNGE`** | Gối trước (`min`), Gối sau (`max`) & Nghiêng thân | `STANDING (cả 2 >155°)` → `BOTTOM (trước ≤105°, sau ≤115°)` → `STANDING` (`+1 rep`) | `TORSO_LEAN_FORWARD` (`torsoTilt > 25°`); `SHALLOW_LUNGE` (gối trước `< 135°` nhưng chưa đạt đáy) |
+| **Tập chân (`LEG`)** | **`SQUAT`** *(Video `squat.mp4`)* | Reps (`3×12`) | Gối (`≤100°` → `>155°`), Lưng (`BACK_LEAN_FORWARD`, `SHALLOW_SQUAT`) |
+| **Tập chân (`LEG`)** | **`LUNGE`** | Reps (`3×10`) | Gối trước (`≤105°`) & Gối sau (`≤115°`), nghiêng thân (`TORSO_LEAN_FORWARD`, `SHALLOW_LUNGE`) |
+| **Tập chân (`LEG`)** | **`GLUTE_BRIDGE`** | Reps (`3×15`) | Mở hông nằm ngửa `shoulder–hip–knee` (`≥160°` → `≤128°`), lỗi `LOW_HIP_EXTENSION` |
+| **Tập ngực (`CHEST`)** | **`PUSHUP`** | Reps (`3×10`) | Khuỷu tay (`≤98°` → `>155°`) & thân thẳng (`HIP_SAG_OR_PIKE`, `SHALLOW_PUSHUP`) |
+| **Tập ngực (`CHEST`)** | **`INCLINE_PUSHUP`** | Reps (`3×12`) | Khuỷu tay (`≤102°` → `>152°`) & độ thẳng thân trên bục (`HIP_SAG_OR_PIKE`) |
+| **Tập ngực (`CHEST`)** | **`WIDE_PUSHUP`** | Reps (`3×10`) | Khuỷu tay (`≤100°` → `>152°`) & ổn định lõi (`HIP_SAG_OR_PIKE`) |
+| **Tập vai (`SHOULDER`)** | **`PIKE_PUSHUP`** | Reps (`3×10`) | Góc chữ V ngược (`≤145°`, lỗi `HIPS_TOO_LOW`) + khuỷu tay (`≤102°` → `>150°`) |
+| **Tập vai (`SHOULDER`)** | **`SHOULDER_TAP`** | Reps (`3×16`) | Khoảng cách cổ tay–vai đối diện luân phiên + kiểm soát lắc hông (`HIP_SWAY`) |
+| **Tập vai (`SHOULDER`)** | **`ARM_CIRCLES`** | Hold Seconds (`3×30s`) | Giữ góc dang tay ngang vai (`65°–125°`), lỗi `ARMS_NOT_SHOULDER_LEVEL` |
+| **Tập bụng (`CORE`)** | **`PLANK`** | Hold Seconds (`3×45s`) | Nằm ngang + thân thẳng `158°–185°` (`HIP_SAG_OR_PIKE`, `NOT_HORIZONTAL`) |
+| **Tập bụng (`CORE`)** | **`CRUNCH`** | Reps (`3×15`) | Gập thân nằm ngửa `shoulder–hip–knee` (`≤95°` → `≥125°`), lỗi `INCOMPLETE_CRUNCH` |
+| **Tập bụng (`CORE`)** | **`LEG_RAISE`** | Reps (`3×12`) | Nâng chân `shoulder–hip–ankle` (`≤112°` → `≥152°`), lỗi duỗi gối `KNEES_BENT` |
+
+> **Split-Screen Kéo Thả (V2):** Màn hình AI Pose ẩn thanh điều hướng đáy, chia 2 khung kéo thả mượt (`0%–100%` + 4 preset `Video 100% | 70:30 | 50:50 | Camera 0%`): khung trên phát video thật `assets/videos/squat.mp4` (hoặc hoạt ảnh vector skeleton hướng dẫn tư thế chuẩn cho các bài chưa có `.mp4`), khung dưới chạy Live Camera + MediaPipe 33 landmarks overlay thật.
 
 ---
 

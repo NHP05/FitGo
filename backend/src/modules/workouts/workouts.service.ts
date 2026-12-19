@@ -1,11 +1,13 @@
 import {
   BadRequestException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import {
+  ExerciseMeasurement,
   GymPartner,
   MembershipTier,
   WalletTransactionType,
@@ -20,11 +22,21 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { WalletService } from '../wallet/wallet.service';
 import { CreateWorkoutSessionDto } from './dto/create-workout-session.dto';
+import { StartWorkoutSessionDto } from './dto/start-workout-session.dto';
 
 interface LockedWalletRow {
   id: string;
   balance_fit_points: number;
   lifetime_earned: number;
+}
+
+interface LockedUserQuotaRow {
+  id: string;
+  membership_tier: MembershipTier;
+  membership_expires_at: Date | null;
+  ai_turns_remaining: number;
+  home_gym_id: string | null;
+  profile_completed: boolean;
 }
 
 interface CachedLeaderboardEntry {
@@ -64,6 +76,11 @@ export class WorkoutsService {
           sessionsPerWeek: true,
           profileCompleted: true,
           streakDays: true,
+          membershipTier: true,
+          membershipExpiresAt: true,
+          aiTurnsRemaining: true,
+          targetKcal: true,
+          targetProteinG: true,
         },
       }),
       this.prisma.exercise.findMany({
@@ -77,20 +94,115 @@ export class WorkoutsService {
       throw new NotFoundException('Không tìm thấy hội viên');
     }
 
+    const effectiveTier = getEffectiveMembershipTier(
+      user.membershipTier,
+      user.membershipExpiresAt,
+    );
     const isSamplePlan = !user.profileCompleted;
+    const todayFeaturedExercises = exercises.filter((ex) => ex.isTodayFeatured);
+
     return {
       isSamplePlan,
       planTitle: isSamplePlan
-        ? 'Lịch mẫu tân thủ (Khuyến nghị ACSM)'
-        : `Lộ trình cá nhân hóa (${user.experienceLevel})`,
+        ? 'Lộ trình chung'
+        : `Lộ trình cá nhân hóa (${user.fitnessGoal ?? user.experienceLevel})`,
+      effectiveMembershipTier: effectiveTier,
+      aiTurnsRemaining: user.aiTurnsRemaining,
       experienceLevel: user.experienceLevel,
-      fitnessGoal: user.fitnessGoal ?? 'Xây dựng thói quen tập luyện chuẩn form',
+      fitnessGoal: user.fitnessGoal ?? 'Giảm mỡ',
+      targetKcal: user.targetKcal,
+      targetProteinG: user.targetProteinG,
       sessionsPerWeek: user.sessionsPerWeek,
       streakDays: user.streakDays,
       dailyEarned: wallet.dailyEarned,
       dailyCap: wallet.dailyCap,
       remainingDailyCap: wallet.remainingDailyCap,
+      todayFeaturedExercises,
       exercises,
+    };
+  }
+
+  async startSession(userId: string, dto: StartWorkoutSessionDto) {
+    const requestedCode = dto.exerciseCode?.trim().toUpperCase();
+    let exerciseName = 'AI Pose';
+    if (requestedCode) {
+      const exercise = await this.prisma.exercise.findUnique({
+        where: { code: requestedCode },
+        select: { code: true, name: true, isActive: true },
+      });
+      if (!exercise || !exercise.isActive) {
+        throw new BadRequestException(
+          `Mã bài tập "${requestedCode}" không hợp lệ`,
+        );
+      }
+      exerciseName = exercise.name;
+    }
+
+    const now = new Date();
+    const txResult = await this.prisma.$transaction(async (tx) => {
+      const lockedUsers = await tx.$queryRaw<LockedUserQuotaRow[]>`
+        SELECT id, membership_tier, membership_expires_at, ai_turns_remaining, home_gym_id, profile_completed
+        FROM users
+        WHERE id = ${userId}
+        FOR UPDATE
+      `;
+      const user = lockedUsers[0];
+      if (!user) {
+        throw new NotFoundException('Không tìm thấy tài khoản hội viên');
+      }
+
+      const effectiveTier = getEffectiveMembershipTier(
+        user.membership_tier,
+        user.membership_expires_at,
+        now,
+      );
+      const isUnlimited = effectiveTier !== MembershipTier.FREE;
+      let nextTurns = user.ai_turns_remaining;
+
+      if (!isUnlimited) {
+        if (user.ai_turns_remaining <= 0) {
+          throw new ForbiddenException({
+            code: 'AI_QUOTA_EXCEEDED',
+            message:
+              'Bạn đã dùng hết 10 lượt AI miễn phí. Nâng cấp FitGo Premium để tập luyện không giới hạn.',
+          });
+        }
+        nextTurns = user.ai_turns_remaining - 1;
+        await tx.user.update({
+          where: { id: userId },
+          data: { aiTurnsRemaining: nextTurns },
+        });
+      }
+
+      const session = await tx.workoutSession.create({
+        data: {
+          userId,
+          gymPartnerId: user.home_gym_id,
+          title: dto.title?.trim() || `${exerciseName} · AI Pose`,
+          durationSec: 0,
+          totalReps: 0,
+          fitPointsEarned: 0,
+          isSamplePlan: !user.profile_completed,
+          status: WorkoutSessionStatus.IN_PROGRESS,
+          startedAt: now,
+        },
+      });
+
+      return {
+        session,
+        isUnlimited,
+        aiTurnsRemaining: nextTurns,
+        effectiveTier,
+      };
+    });
+
+    return {
+      sessionId: txResult.session.id,
+      status: txResult.session.status,
+      isUnlimited: txResult.isUnlimited,
+      membershipTier: txResult.effectiveTier,
+      aiTurnsRemaining: txResult.aiTurnsRemaining,
+      startedAt: txResult.session.startedAt,
     };
   }
 
@@ -107,12 +219,27 @@ export class WorkoutsService {
       );
     }
 
+    const exerciseCodes = Array.from(
+      new Set(dto.aiLogs.map((l) => l.exerciseCode.trim().toUpperCase())),
+    );
+    const exercises = await this.prisma.exercise.findMany({
+      where: { code: { in: exerciseCodes }, isActive: true },
+    });
+    const exerciseMap = new Map(exercises.map((ex) => [ex.code, ex]));
+
+    for (const code of exerciseCodes) {
+      if (!exerciseMap.has(code)) {
+        throw new BadRequestException(`Mã bài tập "${code}" không hợp lệ`);
+      }
+    }
+
     let requestedRepsTotal = 0;
-    let maxPlankHoldSec = 0;
+    let maxHoldSecTotal = 0;
     for (const log of dto.aiLogs) {
       const code = log.exerciseCode.trim().toUpperCase();
-      if (code === 'PLANK') {
-        maxPlankHoldSec += log.repCount;
+      const ex = exerciseMap.get(code)!;
+      if (ex.measurementType === ExerciseMeasurement.SECONDS) {
+        maxHoldSecTotal += log.repCount;
       } else {
         requestedRepsTotal += log.repCount;
       }
@@ -128,25 +255,11 @@ export class WorkoutsService {
     // Physical plausibility guard against forged hyper-speed telemetry
     if (
       requestedRepsTotal > Math.max(10, dto.durationSec * 2) ||
-      maxPlankHoldSec > dto.durationSec + 10
+      maxHoldSecTotal > dto.durationSec + 10
     ) {
       throw new BadRequestException(
         'Số rep/thời lượng giữ không khớp hợp lý với tổng thời gian buổi tập',
       );
-    }
-
-    const exerciseCodes = Array.from(
-      new Set(dto.aiLogs.map((l) => l.exerciseCode.trim().toUpperCase())),
-    );
-    const exercises = await this.prisma.exercise.findMany({
-      where: { code: { in: exerciseCodes }, isActive: true },
-    });
-    const exerciseMap = new Map(exercises.map((ex) => [ex.code, ex]));
-
-    for (const code of exerciseCodes) {
-      if (!exerciseMap.has(code)) {
-        throw new BadRequestException(`Mã bài tập "${code}" không hợp lệ`);
-      }
     }
 
     const dailyCap = getDailyFitPointsCap();
@@ -248,26 +361,61 @@ export class WorkoutsService {
         dto.title?.trim() ||
         `Buổi tập Edge AI (${exerciseCodes.join(' + ')})`;
 
-      const session = await tx.workoutSession.create({
-        data: {
-          userId,
-          gymPartnerId: user.homeGymId,
-          title: sessionTitle,
-          durationSec: dto.durationSec,
-          totalReps,
-          fitPointsEarned: pointsAwarded,
-          isSamplePlan: dto.isSamplePlan ?? !user.profileCompleted,
-          status: WorkoutSessionStatus.COMPLETED,
-          startedAt: new Date(now.getTime() - dto.durationSec * 1000),
-          completedAt: now,
-          aiLogs: {
-            create: normalizedLogs,
+      let session;
+      if (dto.sessionId) {
+        const existingSession = await tx.workoutSession.findUnique({
+          where: { id: dto.sessionId },
+        });
+        if (
+          !existingSession ||
+          existingSession.userId !== userId ||
+          existingSession.status !== WorkoutSessionStatus.IN_PROGRESS
+        ) {
+          throw new BadRequestException(
+            'Phiên tập không tồn tại hoặc đã hoàn tất trước đó',
+          );
+        }
+
+        session = await tx.workoutSession.update({
+          where: { id: existingSession.id },
+          data: {
+            title: sessionTitle,
+            durationSec: dto.durationSec,
+            totalReps,
+            fitPointsEarned: pointsAwarded,
+            isSamplePlan: dto.isSamplePlan ?? !user.profileCompleted,
+            status: WorkoutSessionStatus.COMPLETED,
+            completedAt: now,
+            aiLogs: {
+              create: normalizedLogs,
+            },
           },
-        },
-        include: {
-          aiLogs: true,
-        },
-      });
+          include: {
+            aiLogs: true,
+          },
+        });
+      } else {
+        session = await tx.workoutSession.create({
+          data: {
+            userId,
+            gymPartnerId: user.homeGymId,
+            title: sessionTitle,
+            durationSec: dto.durationSec,
+            totalReps,
+            fitPointsEarned: pointsAwarded,
+            isSamplePlan: dto.isSamplePlan ?? !user.profileCompleted,
+            status: WorkoutSessionStatus.COMPLETED,
+            startedAt: new Date(now.getTime() - dto.durationSec * 1000),
+            completedAt: now,
+            aiLogs: {
+              create: normalizedLogs,
+            },
+          },
+          include: {
+            aiLogs: true,
+          },
+        });
+      }
 
       await tx.user.update({
         where: { id: userId },
@@ -350,7 +498,7 @@ export class WorkoutsService {
 
   async getHistory(userId: string) {
     const sessions = await this.prisma.workoutSession.findMany({
-      where: { userId },
+      where: { userId, status: WorkoutSessionStatus.COMPLETED },
       include: {
         aiLogs: {
           orderBy: { createdAt: 'asc' },
@@ -427,7 +575,8 @@ export class WorkoutsService {
       return {
         gymPartnerId: gym.id,
         gymName: gym.name,
-        source: this.redis.getStatus() === 'connected' ? 'redis' : 'memory-cache',
+        source:
+          this.redis.getStatus() === 'connected' ? 'redis' : 'memory-cache',
         entries: cached.entries.map((item) => ({
           ...item,
           isCurrentUser: item.userId === currentUserId,

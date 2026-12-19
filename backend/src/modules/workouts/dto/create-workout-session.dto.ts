@@ -17,7 +17,11 @@ import {
 } from 'class-validator';
 
 export class AiLogTelemetryDto {
-  @ApiProperty({ example: 'SQUAT', description: 'SQUAT | PUSHUP | PLANK | LUNGE' })
+  @ApiProperty({
+    example: 'SQUAT',
+    description:
+      'Mã bài tập (12 bài thuộc 4 nhóm cơ: LEG, CHEST, SHOULDER, CORE)',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(40)
@@ -38,7 +42,8 @@ export class AiLogTelemetryDto {
   @ApiProperty({
     example: ['HIP_TOO_HIGH_REP_4'],
     type: [String],
-    description: 'Danh sách mã lỗi góc khớp (chỉ text telemetry, không chứa ảnh/video)',
+    description:
+      'Danh sách mã lỗi góc khớp (chỉ text telemetry, không chứa ảnh/video)',
   })
   @IsArray()
   @ArrayMaxSize(50)
@@ -61,7 +66,16 @@ export class AiLogTelemetryDto {
 }
 
 export class CreateWorkoutSessionDto {
-  @ApiPropertyOptional({ example: 'Buổi tập Squat & Push-up cùng AI Pose' })
+  @ApiPropertyOptional({
+    description:
+      'ID phiên tập đã khởi tạo trước qua POST /api/v1/workouts/sessions/start (nếu có)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  sessionId?: string;
+
+  @ApiPropertyOptional({ example: 'Buổi tập Bodyweight Squat · AI Pose' })
   @IsOptional()
   @IsString()
   @MaxLength(150)

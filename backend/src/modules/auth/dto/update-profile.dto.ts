@@ -1,7 +1,8 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { ExperienceLevel } from '@prisma/client';
+import { ExperienceLevel, Gender } from '@prisma/client';
 import {
   IsBoolean,
+  IsEmail,
   IsEnum,
   IsInt,
   IsNumber,
@@ -10,19 +11,31 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
 } from 'class-validator';
 
 export class UpdateProfileDto {
   @ApiPropertyOptional({ example: 'Nguyễn Minh Khôi' })
   @IsOptional()
   @IsString()
+  @MinLength(2)
   @MaxLength(120)
   fullName?: string;
 
-  @ApiPropertyOptional({ example: 'Tăng sức bền & Giữ kỷ luật' })
+  @ApiPropertyOptional({ example: 'member@fitgo.vn' })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(160)
+  email?: string;
+
+  @ApiPropertyOptional({
+    example: 'Giảm mỡ',
+    description:
+      'Mục tiêu tập luyện: Giảm mỡ | Giữ dáng | Tăng cơ | Tập vai | Tập ngực | Tập chân | Tập bụng',
+  })
   @IsOptional()
   @IsString()
-  @MaxLength(120)
+  @MaxLength(160)
   fitnessGoal?: string;
 
   @ApiPropertyOptional({ enum: ExperienceLevel })
@@ -37,27 +50,45 @@ export class UpdateProfileDto {
   @Max(7)
   sessionsPerWeek?: number;
 
-  @ApiPropertyOptional({ example: 172, minimum: 100, maximum: 240 })
+  @ApiPropertyOptional({ example: 170, minimum: 100, maximum: 250 })
   @IsOptional()
   @IsInt()
   @Min(100)
-  @Max(240)
+  @Max(250)
   heightCm?: number;
 
-  @ApiPropertyOptional({ example: 68.5, minimum: 30, maximum: 250 })
+  @ApiPropertyOptional({ example: 68.0, minimum: 30, maximum: 250 })
   @IsOptional()
   @IsNumber()
   @Min(30)
   @Max(250)
   weightKg?: number;
 
-  @ApiPropertyOptional({ example: 'seed-gym-fitgym-q10' })
+  @ApiPropertyOptional({ example: 22, minimum: 13, maximum: 100 })
   @IsOptional()
-  @IsString()
-  homeGymId?: string;
+  @IsInt()
+  @Min(13)
+  @Max(100)
+  age?: number;
+
+  @ApiPropertyOptional({ enum: Gender, example: Gender.MALE })
+  @IsOptional()
+  @IsEnum(Gender)
+  gender?: Gender;
 
   @ApiPropertyOptional({ example: true })
   @IsOptional()
   @IsBoolean()
   medicalDisclaimerAccepted?: boolean;
+
+  @ApiPropertyOptional({ example: true })
+  @IsOptional()
+  @IsBoolean()
+  privacyConsentAccepted?: boolean;
+
+  @ApiPropertyOptional({ description: 'ID phòng gym đối tác' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  homeGymId?: string;
 }

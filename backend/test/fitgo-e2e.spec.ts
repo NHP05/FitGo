@@ -212,7 +212,8 @@ describe('FitGo Backend E2E Suite', () => {
       .set('Authorization', `Bearer ${freshMemberToken}`)
       .expect(200);
     expect(planRes.body.isSamplePlan).toBe(true);
-    expect(planRes.body.exercises.length).toBe(4);
+    expect(planRes.body.exercises.length).toBe(12);
+    expect(planRes.body.todayFeaturedExercises.length).toBe(3);
 
     // freshMember is FREE tier (1x multiplier): 10 reps * 10 pts/rep = 100 FitPoints
     const sessionRes = await request(app.getHttpServer())
@@ -506,5 +507,233 @@ describe('FitGo Backend E2E Suite', () => {
         .send({ code: 'FITGO-Q10-002' }),
     ]);
     expect([actA.status, actB.status].sort((a, b) => a - b)).toEqual([200, 409]);
+  });
+
+  it('15. Free AI Quota decrements atomically (10 -> 0 -> 403 AI_QUOTA_EXCEEDED) and supports all 12 exercises', async () => {
+    const quotaReg = await request(app.getHttpServer())
+      .post('/api/v1/auth/register')
+      .send({
+        email: 'quota.free@fitgo.vn',
+        password: 'FitGo@2026',
+        fullName: 'Hội Viên Free Quota',
+      })
+      .expect(201);
+    const quotaToken = quotaReg.body.accessToken;
+    expect(quotaReg.body.user.aiTurnsRemaining).toBe(10);
+
+    let lastSessionId = '';
+    for (let turn = 9; turn >= 0; turn--) {
+      const startRes = await request(app.getHttpServer())
+        .post('/api/v1/workouts/sessions/start')
+        .set('Authorization', `Bearer ${quotaToken}`)
+        .send({ exerciseCode: 'GLUTE_BRIDGE' })
+        .expect(201);
+      expect(startRes.body.isUnlimited).toBe(false);
+      expect(startRes.body.aiTurnsRemaining).toBe(turn);
+      lastSessionId = startRes.body.sessionId;
+    }
+
+    // 11th start must be blocked with 403 AI_QUOTA_EXCEEDED
+    const blockedRes = await request(app.getHttpServer())
+      .post('/api/v1/workouts/sessions/start')
+      .set('Authorization', `Bearer ${quotaToken}`)
+      .send({ exerciseCode: 'ARM_CIRCLES' })
+      .expect(403);
+    expect(blockedRes.body.code).toBe('AI_QUOTA_EXCEEDED');
+
+    // Completing the 10th started session with sessionId & new exercises succeeds
+    const completeRes = await request(app.getHttpServer())
+      .post('/api/v1/workouts/sessions')
+      .set('Authorization', `Bearer ${quotaToken}`)
+      .send({
+        sessionId: lastSessionId,
+        title: 'Buổi tập Glute Bridge & Arm Circles',
+        durationSec: 120,
+        aiLogs: [
+          {
+            exerciseCode: 'GLUTE_BRIDGE',
+            repCount: 15,
+            accuracyScore: 95,
+            postureErrors: [],
+          },
+          {
+            exerciseCode: 'ARM_CIRCLES',
+            repCount: 30,
+            accuracyScore: 96,
+            postureErrors: [],
+          },
+        ],
+      })
+      .expect(201);
+    expect(completeRes.body.session.id).toBe(lastSessionId);
+    expect(completeRes.body.pointsAwarded).toBe(15 * 8 + 30 * 3);
+  });
+
+  it('16. PremiumGuard blocks FREE member from Nutrition endpoints (403 PREMIUM_REQUIRED)', async () => {
+    const freeRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/register')
+      .send({
+        email: 'free.nutrition.guard@fitgo.vn',
+        password: 'FitGo@2026',
+        fullName: 'Người Dùng Free',
+      })
+      .expect(201);
+    const freeToken = freeRes.body.accessToken;
+
+    const foodsRes = await request(app.getHttpServer())
+      .get('/api/v1/nutrition/foods')
+      .set('Authorization', `Bearer ${freeToken}`)
+      .expect(403);
+    expect(foodsRes.body.code).toBe('PREMIUM_REQUIRED');
+
+    const todayRes = await request(app.getHttpServer())
+      .get('/api/v1/nutrition/today')
+      .set('Authorization', `Bearer ${freeToken}`)
+      .expect(403);
+    expect(todayRes.body.code).toBe('PREMIUM_REQUIRED');
+  });
+
+  it('17. Subscriptions comparison (7 rows), bank-subscribe (masks last 4 digits), and cancel-auto-renew preserve Premium', async () => {
+    const compRes = await request(app.getHttpServer())
+      .get('/api/v1/subscriptions/comparison')
+      .expect(200);
+    expect(compRes.body.rows).toHaveLength(7);
+    expect(compRes.body.supportedBanks).toEqual([
+      'Vietcombank',
+      'Techcombank',
+      'MB Bank',
+      'BIDV',
+    ]);
+
+    const reg = await request(app.getHttpServer())
+      .post('/api/v1/auth/register')
+      .send({
+        email: 'bank.premium@fitgo.vn',
+        password: 'FitGo@2026',
+        fullName: 'Hội Viên Ngân Hàng',
+      })
+      .expect(201);
+    const bankToken = reg.body.accessToken;
+
+    const subRes = await request(app.getHttpServer())
+      .post('/api/v1/subscriptions/bank-subscribe')
+      .set('Authorization', `Bearer ${bankToken}`)
+      .send({
+        bankName: 'Vietcombank',
+        accountNumber: '0123456789',
+        autoRenewConsent: true,
+      })
+      .expect(201);
+
+    expect(subRes.body.membershipTier).toBe('PREMIUM_B2C');
+    expect(subRes.body.linkedBankName).toBe('Vietcombank');
+    expect(subRes.body.linkedBankLast4).toBe('6789');
+    expect(subRes.body.linkedBankDisplay).toBe('Vietcombank ••6789');
+    expect(subRes.body.autoRenew).toBe(true);
+    expect(JSON.stringify(subRes.body)).not.toContain('0123456789');
+
+    // Premium AI start is unlimited and does not decrement quota
+    const startRes = await request(app.getHttpServer())
+      .post('/api/v1/workouts/sessions/start')
+      .set('Authorization', `Bearer ${bankToken}`)
+      .send({ exerciseCode: 'PIKE_PUSHUP' })
+      .expect(201);
+    expect(startRes.body.isUnlimited).toBe(true);
+    expect(startRes.body.aiTurnsRemaining).toBe(10);
+
+    // Cancel auto-renew keeps PREMIUM_B2C active until expiry
+    const cancelRes = await request(app.getHttpServer())
+      .post('/api/v1/subscriptions/cancel-auto-renew')
+      .set('Authorization', `Bearer ${bankToken}`)
+      .expect(200);
+    expect(cancelRes.body.autoRenew).toBe(false);
+    expect(cancelRes.body.membershipTier).toBe('PREMIUM_B2C');
+    expect(cancelRes.body.membershipExpiresAt).toBeTruthy();
+
+    // Verify Mifflin-St Jeor & Nutrition CRUD + over-calorie warning + ownership check
+    const profileRes = await request(app.getHttpServer())
+      .patch('/api/v1/auth/profile')
+      .set('Authorization', `Bearer ${bankToken}`)
+      .send({
+        heightCm: 170,
+        weightKg: 68,
+        age: 22,
+        gender: 'MALE',
+        fitnessGoal: 'Giảm mỡ',
+        privacyConsentAccepted: true,
+      })
+      .expect(200);
+
+    expect(profileRes.body.user.bmi).toBe(23.5);
+    expect(profileRes.body.user.targetKcal).toBe(1893);
+    expect(profileRes.body.user.targetProteinG).toBe(122);
+    expect(profileRes.body.user.privacyConsentAccepted).toBe(true);
+
+    const foodsRes = await request(app.getHttpServer())
+      .get('/api/v1/nutrition/foods')
+      .set('Authorization', `Bearer ${bankToken}`)
+      .expect(200);
+    expect(foodsRes.body.foods.length).toBeGreaterThanOrEqual(8);
+
+    const banhMi = foodsRes.body.foods.find(
+      (f: { code: string }) => f.code === 'food-banh-mi',
+    );
+    expect(banhMi.kcalPer100g).toBe(265);
+
+    const mealRes = await request(app.getHttpServer())
+      .post('/api/v1/nutrition/meals')
+      .set('Authorization', `Bearer ${bankToken}`)
+      .send({ foodItemId: banhMi.id, grams: 800 })
+      .expect(201);
+    expect(mealRes.body.meal.kcal).toBe(2120);
+    expect(mealRes.body.summary.isOverTarget).toBe(true);
+    expect(mealRes.body.summary.overByKcal).toBe(227);
+
+    // Another Premium user cannot delete someone else's meal (403)
+    const otherLogin = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: 'anh.nguyen@fitgo.vn', password: 'FitGo@2026' })
+      .expect(200);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/nutrition/meals/${mealRes.body.meal.id}`)
+      .set('Authorization', `Bearer ${otherLogin.body.accessToken}`)
+      .expect(403);
+
+    // Owner deletes meal -> totalKcal returns to 0
+    const delRes = await request(app.getHttpServer())
+      .delete(`/api/v1/nutrition/meals/${mealRes.body.meal.id}`)
+      .set('Authorization', `Bearer ${bankToken}`)
+      .expect(200);
+    expect(delRes.body.summary.totalKcal).toBe(0);
+    expect(delRes.body.summary.isOverTarget).toBe(false);
+
+    // Right to Erasure wipes all account data cleanly
+    const wipeRes = await request(app.getHttpServer())
+      .delete('/api/v1/auth/me/data')
+      .set('Authorization', `Bearer ${bankToken}`)
+      .expect(200);
+    expect(wipeRes.body.erased).toBe(true);
+    expect(wipeRes.body.user.membershipTier).toBe('FREE');
+    expect(wipeRes.body.user.linkedBankName).toBeNull();
+    expect(wipeRes.body.user.linkedBankLast4).toBeNull();
+    expect(wipeRes.body.user.autoRenew).toBe(false);
+    expect(wipeRes.body.user.aiTurnsRemaining).toBe(10);
+    expect(wipeRes.body.user.heightCm).toBeNull();
+    expect(wipeRes.body.user.privacyConsentAccepted).toBe(false);
+    expect(wipeRes.body.wallet.balanceFitPoints).toBe(0);
+  });
+
+  it('18. Portal PATCH /redemptions/:code/use transitions ISSUED -> USED and blocks duplicate confirm (409)', async () => {
+    const useRes = await request(app.getHttpServer())
+      .patch('/api/v1/portal/redemptions/FG-WS9910/use')
+      .set('Authorization', `Bearer ${partnerToken}`)
+      .expect(200);
+    expect(useRes.body.redemption.status).toBe('USED');
+    expect(useRes.body.redemption.usedAt).toBeTruthy();
+
+    await request(app.getHttpServer())
+      .patch('/api/v1/portal/redemptions/FG-WS9910/use')
+      .set('Authorization', `Bearer ${partnerToken}`)
+      .expect(409);
   });
 });

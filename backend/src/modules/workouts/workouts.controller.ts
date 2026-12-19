@@ -19,6 +19,7 @@ import {
 } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CreateWorkoutSessionDto } from './dto/create-workout-session.dto';
+import { StartWorkoutSessionDto } from './dto/start-workout-session.dto';
 import { WorkoutsService } from './workouts.service';
 
 @ApiTags('workouts')
@@ -28,9 +29,10 @@ export class WorkoutsController {
 
   @Get('exercises')
   @ApiOperation({
-    summary: 'Lấy danh sách 4 bài tập AI mẫu (SQUAT, PUSHUP, PLANK, LUNGE)',
+    summary:
+      'Lấy danh sách 12 bài tập AI thuộc 4 nhóm cơ (Tập chân, Tập ngực, Tập vai, Tập bụng)',
   })
-  @ApiResponse({ status: 200, description: 'Danh mục bài tập AI.' })
+  @ApiResponse({ status: 200, description: 'Danh mục 12 bài tập AI.' })
   async getExercises() {
     return this.workoutsService.getExercises();
   }
@@ -40,11 +42,33 @@ export class WorkoutsController {
   @UseGuards(JwtAuthGuard)
   @ApiOperation({
     summary:
-      'Lấy lộ trình tập luyện hôm nay (có cờ isSamplePlan phân biệt lịch mẫu tân thủ)',
+      'Lấy lộ trình tập luyện hôm nay, 3 bài nổi bật và hạn mức FitPoints ngày',
   })
   @ApiResponse({ status: 200, description: 'Lộ trình hôm nay và hạn mức ngày.' })
   async getTodayPlan(@CurrentUser() user: AuthUserPayload) {
     return this.workoutsService.getTodayPlan(user.userId);
+  }
+
+  @Post('sessions/start')
+  @ApiBearerAuth('bearer')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary:
+      'Khởi tạo phiên tập AI Pose (trừ nguyên tử 1 lượt nếu gói Free, không giới hạn nếu Premium)',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Khởi tạo phiên IN_PROGRESS và trả số lượt AI còn lại.',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Đã dùng hết 10 lượt AI miễn phí (AI_QUOTA_EXCEEDED).',
+  })
+  async startSession(
+    @CurrentUser() user: AuthUserPayload,
+    @Body() dto: StartWorkoutSessionDto,
+  ) {
+    return this.workoutsService.startSession(user.userId, dto);
   }
 
   @Post('sessions')

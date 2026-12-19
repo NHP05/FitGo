@@ -37,15 +37,16 @@ async function bootstrap(): Promise<void> {
     .setDescription(
       'FitGo — “Tập có kỷ luật – Nhận quà mỗi ngày” | RESTful API cho Mobile App, Edge AI Telemetry và B2B Partner Portal.',
     )
-    .setVersion('1.0.0')
+    .setVersion('2.0.0')
     .addBearerAuth(
       { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
       'bearer',
     )
-    .addTag('auth', 'Đăng ký, đăng nhập JWT, hồ sơ tập luyện & miễn trừ y khoa')
+    .addTag('auth', 'Đăng ký, đăng nhập JWT, hồ sơ cơ thể, quyền riêng tư & xóa dữ liệu')
     .addTag('b2b2c', 'Kích hoạt mã thành viên B2B2C từ phòng gym đối tác')
-    .addTag('subscriptions', 'Gói cá nhân B2C và giả lập thanh toán')
-    .addTag('workouts', 'Danh mục bài tập, lộ trình, Edge AI telemetry & bảng xếp hạng')
+    .addTag('subscriptions', 'So sánh Free vs Premium, liên kết ngân hàng & hủy tự động gia hạn')
+    .addTag('workouts', '12 bài tập 4 nhóm cơ, quản lý lượt AI Free, Edge AI telemetry & bảng xếp hạng')
+    .addTag('nutrition', 'Dinh dưỡng cá nhân hóa Mifflin-St Jeor & nhật ký thực phẩm (Premium)')
     .addTag('wallet', 'Ví điểm thưởng FitPoints và sổ cái giao dịch bất biến')
     .addTag('vouchers', 'Reward Hub E-Voucher 3 nhóm đối tác & lịch sử QR')
     .addTag('portal', 'Cổng quản trị đối tác phòng gym B2B & đối soát E-Voucher')

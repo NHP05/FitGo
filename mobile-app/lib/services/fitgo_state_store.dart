@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import '../ai/exercise_analyzers.dart';
 import '../ai/workout_session_tracker.dart';
@@ -10,8 +8,13 @@ import 'api_client.dart';
 class FitGoStateStore extends ChangeNotifier {
   FitGoStateStore({FitGoApiClient? apiClient})
       : _apiClient = apiClient ?? FitGoApiClient() {
-    if (kIsWeb && Uri.base.queryParameters['mode'] == 'lowfi') {
-      isWireframeMode = true;
+    if (kIsWeb) {
+      if (Uri.base.queryParameters['mode'] == 'lowfi') {
+        isWireframeMode = true;
+      }
+      if (Uri.base.queryParameters['qa'] == '1') {
+        isQaMode = true;
+      }
     }
     _resetInternal(notify: false);
     refreshHealth();
@@ -25,15 +28,14 @@ class FitGoStateStore extends ChangeNotifier {
   late int dailyEarnedPoints;
   late int dailyCap;
   late int streakDays;
-  late int currentCalories;
-  late int currentProtein;
-  late int currentCarbs;
-  late int currentFat;
-  late bool mealLogged;
 
   late List<ExerciseItem> exercises;
   late List<B2cPlanOption> b2cPlans;
+  late List<PlanComparisonRowModel> planComparisonRows;
+  late List<String> supportedBanks;
   late List<VoucherItem> vouchers;
+  late List<FoodItemModel> foodCatalog;
+  late NutritionTodaySummary nutritionToday;
   late List<LeaderboardEntry> leaderboardEntries;
   late String leaderboardGymName;
   late String leaderboardSource;
@@ -51,12 +53,16 @@ class FitGoStateStore extends ChangeNotifier {
   late bool isAuthenticated;
 
   late bool isSubmittingWorkout;
+  late bool isStartingAiSession;
   late bool isAuthBusy;
   late bool isActivatingCode;
   late bool isCheckingOutB2c;
   late bool isSavingProfile;
+  late bool isLoadingNutrition;
+  late bool isLoggingMeal;
   late bool isRedeemingVoucher;
   late bool isResettingDemo;
+  late bool isWipingData;
   late bool isLoadingLeaderboard;
   late bool isLoadingVouchers;
 
@@ -64,6 +70,8 @@ class FitGoStateStore extends ChangeNotifier {
   late List<RedeemedVoucher> redeemedVouchers;
   late bool medicalDisclaimerAccepted;
   bool isWireframeMode = false;
+  bool isQaMode = false;
+
   ApiHealthStatus apiHealth = const ApiHealthStatus(
     online: false,
     dbStatus: 'đang kiểm tra…',
@@ -71,6 +79,18 @@ class FitGoStateStore extends ChangeNotifier {
   );
 
   bool get isSimulationMode => aiMode == AiPoseMode.simulation;
+  bool get isPremium => membership.isPremium;
+  int get aiTurnsRemaining => profile.aiTurnsRemaining;
+
+  List<ExerciseItem> get todayFeaturedExercises {
+    final featured = exercises.where((e) => e.isTodayFeatured).toList();
+    if (featured.isNotEmpty) return featured;
+    return exercises.take(3).toList();
+  }
+
+  List<ExerciseItem> exercisesForGroup(ExerciseGroupCode group) {
+    return exercises.where((e) => e.groupCode == group).toList();
+  }
 
   void toggleWireframeMode() {
     isWireframeMode = !isWireframeMode;
@@ -83,41 +103,96 @@ class FitGoStateStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  void selectExercise(ExerciseItem item) {
+    selectedExercise = item;
+    repCount = 0;
+    sessionPoints = 0;
+    aiFeedback = AiFeedback(
+      isFormCorrect: true,
+      coachingMessage:
+          'Sẵn sàng tập ${item.name} (${item.prescription}). Nhấn Bắt đầu để AI tự chấm tư thế.',
+      kneeAngleLabel: '--°',
+      backAngleLabel: '--°',
+      accuracyPercent: 95,
+    );
+    notifyListeners();
+  }
+
+  void toggleSound() {
+    soundEnabled = !soundEnabled;
+    notifyListeners();
+  }
+
+  void setAiMode(AiPoseMode mode) {
+    aiMode = mode;
+    notifyListeners();
+  }
+
+  void applyLivePoseAnalysis(PoseAnalysisResult result) {
+    repCount = result.repCount;
+    final multiplier = membership.isPremium ? 2 : 1;
+    sessionPoints = result.repCount * selectedExercise.pointsPerRep * multiplier;
+    aiFeedback = AiFeedback(
+      isFormCorrect: result.isFormCorrect,
+      coachingMessage: result.coachingMessage,
+      kneeAngleLabel: result.primaryAngleLabel,
+      backAngleLabel: result.secondaryAngleLabel,
+      accuracyPercent: result.instantAccuracy.round().clamp(0, 100),
+    );
+    notifyListeners();
+  }
+
+  void resetAiSession() {
+    repCount = 0;
+    sessionPoints = 0;
+    aiFeedback = AiFeedback(
+      isFormCorrect: true,
+      coachingMessage:
+          'Sẵn sàng tập ${selectedExercise.name} (${selectedExercise.prescription}). Nhấn Bắt đầu để AI tự chấm tư thế.',
+      kneeAngleLabel: '--°',
+      backAngleLabel: '--°',
+      accuracyPercent: 95,
+    );
+    notifyListeners();
+  }
+
   void _resetInternal({bool notify = true}) {
     profile = const UserProfile(
       email: 'member@fitgo.vn',
       fullName: 'Nguyễn Minh Khôi',
-      goal: 'Giảm mỡ & Tăng cơ bền vững',
+      goal: 'Giảm mỡ',
       experienceLevel: 'Người mới tập (0–3 tháng)',
       sessionsPerWeek: 3,
       profileCompleted: false,
-      medicalDisclaimerAccepted: true,
+      aiTurnsRemaining: FitGoSeedData.freeAiTurnsDefault,
+      medicalDisclaimerAccepted: false,
+      privacyConsentAccepted: false,
       homeGymName: 'FitGym Q.10',
     );
     membership = const MembershipStatus(
       tier: MembershipTier.freemium,
-      title: 'Freemium (Cơ bản)',
-      badgeText: 'Giới hạn 2 bài AI/ngày',
+      title: 'Gói Free (Miễn phí)',
+      badgeText: 'Free · 10 lượt AI',
       description:
-          'Bạn đang dùng bản miễn phí. Nhập mã từ quầy lễ tân phòng gym đối tác (B2B2C) hoặc chọn gói cá nhân (B2C) bên dưới.',
+          'Gói miễn phí gồm video hướng dẫn, lộ trình chung và 10 lượt AI Pose.',
       unlockedBenefits: [
-        'Xem Lịch mẫu tân thủ theo khuyến nghị ACSM',
-        'Giới hạn 2 lượt AI Pose/ngày',
+        'Video hướng dẫn & lộ trình chung',
+        'AI Pose tối đa 10 lượt miễn phí',
       ],
     );
     fitPoints = FitGoSeedData.initialPoints;
     dailyEarnedPoints = FitGoSeedData.initialDailyEarned;
     dailyCap = FitGoSeedData.dailyPointsCap;
     streakDays = FitGoSeedData.initialStreakDays;
-    currentCalories = 1450;
-    currentProtein = 112;
-    currentCarbs = 165;
-    currentFat = 38;
-    mealLogged = false;
 
     exercises = List<ExerciseItem>.from(FitGoSeedData.exercises);
     b2cPlans = List<B2cPlanOption>.from(FitGoSeedData.b2cPlans);
+    planComparisonRows =
+        List<PlanComparisonRowModel>.from(FitGoSeedData.planComparisonRows);
+    supportedBanks = List<String>.from(FitGoSeedData.supportedBanks);
     vouchers = List<VoucherItem>.from(FitGoSeedData.vouchers);
+    foodCatalog = List<FoodItemModel>.from(FitGoSeedData.foods);
+    nutritionToday = NutritionTodaySummary.empty;
     leaderboardEntries = [
       ...FitGoSeedData.baseLeaderboard,
       LeaderboardEntry(
@@ -133,7 +208,7 @@ class FitGoStateStore extends ChangeNotifier {
     leaderboardSource = 'offline';
     walletTransactions = const [];
     isSamplePlan = true;
-    todayPlanTitle = 'Lịch mẫu tân thủ (Khuyến nghị ACSM)';
+    todayPlanTitle = 'Lộ trình chung';
 
     selectedExercise = exercises.first;
     repCount = 0;
@@ -144,25 +219,29 @@ class FitGoStateStore extends ChangeNotifier {
     isAuthenticated = _apiClient.hasAccessToken;
 
     isSubmittingWorkout = false;
+    isStartingAiSession = false;
     isAuthBusy = false;
     isActivatingCode = false;
     isCheckingOutB2c = false;
     isSavingProfile = false;
+    isLoadingNutrition = false;
+    isLoggingMeal = false;
     isRedeemingVoucher = false;
     isResettingDemo = false;
+    isWipingData = false;
     isLoadingLeaderboard = false;
     isLoadingVouchers = false;
 
     aiFeedback = AiFeedback(
       isFormCorrect: true,
       coachingMessage:
-          'Sẵn sàng tập ${selectedExercise.name}! Bật Camera AI hoặc chọn Video Mẫu để đếm rep tự động.',
-      kneeAngleLabel: '175° (Chuẩn bị)',
-      backAngleLabel: '172° (Thẳng)',
+          'Sẵn sàng tập ${selectedExercise.name} (${selectedExercise.prescription}). Nhấn Bắt đầu để AI tự chấm tư thế.',
+      kneeAngleLabel: '--°',
+      backAngleLabel: '--°',
       accuracyPercent: 95,
     );
     redeemedVouchers = [];
-    medicalDisclaimerAccepted = true;
+    medicalDisclaimerAccepted = false;
     if (notify) {
       notifyListeners();
     }
@@ -186,7 +265,16 @@ class FitGoStateStore extends ChangeNotifier {
     return 'BEGINNER';
   }
 
-  static String _formatDateLabel(String? iso) {
+  static String formatDateShort(String? iso) {
+    if (iso == null || iso.isEmpty) return '--/--/----';
+    final dt = DateTime.tryParse(iso)?.toLocal();
+    if (dt == null) return iso;
+    final dd = dt.day.toString().padLeft(2, '0');
+    final mm = dt.month.toString().padLeft(2, '0');
+    return '$dd/$mm/${dt.year}';
+  }
+
+  static String _formatDateTimeLabel(String? iso) {
     if (iso == null || iso.isEmpty) return 'Gần đây';
     final dt = DateTime.tryParse(iso)?.toLocal();
     if (dt == null) return iso;
@@ -215,9 +303,10 @@ class FitGoStateStore extends ChangeNotifier {
     String? gymName,
     String? activatedCode,
     String? expiresAtIso,
+    int? aiTurns,
   }) {
     final expiresLabel =
-        expiresAtIso != null ? _formatDateLabel(expiresAtIso) : null;
+        expiresAtIso != null ? formatDateShort(expiresAtIso) : null;
     if (tierApi == 'PREMIUM_B2B2C') {
       final gymLabel = gymName ?? profile.homeGymName ?? 'Phòng Gym Đối tác';
       return MembershipStatus(
@@ -232,41 +321,41 @@ class FitGoStateStore extends ChangeNotifier {
         unlockedBenefits: unlockedBenefits.isNotEmpty
             ? unlockedBenefits
             : const [
-                'Không giới hạn AI Pose phân tích 33 điểm khớp (MediaPipe Edge AI)',
-                'Mở khóa toàn bộ lộ trình cá nhân hóa theo khuyến nghị ACSM',
-                'Thực đơn Macro món Việt tự động điều chỉnh theo buổi tập',
-                'Nhân đôi (x2) tốc độ tích lũy FitPoints đổi quà Reward Hub',
+                'Không giới hạn AI Pose 12 bài tập 4 nhóm cơ',
+                'Lộ trình cá nhân hóa & Dinh dưỡng theo hồ sơ',
+                'Nhập thực phẩm tính calo & x2 FitPoints',
               ],
       );
     }
     if (tierApi == 'PREMIUM_B2C') {
       return MembershipStatus(
         tier: MembershipTier.b2cPersonal,
-        title: 'FitGo Premium Cá nhân (B2C)',
-        badgeText: 'Gói Cá nhân Active',
+        title: 'FitGo Premium (79.000đ/tháng)',
+        badgeText: 'Premium',
         description:
-            'Bạn đang sử dụng đặc quyền FitGo Premium Cá nhân với x2 FitPoints mỗi ngày.',
+            'Không giới hạn AI Pose, lộ trình cá nhân hóa, dinh dưỡng và x2 điểm thưởng FitPoints.',
         expiresAtLabel: expiresLabel,
         unlockedBenefits: unlockedBenefits.isNotEmpty
             ? unlockedBenefits
             : const [
-                'Không giới hạn AI Pose sửa tư thế thời gian thực',
-                'Thực đơn Macro & Calo bản địa hóa theo mục tiêu',
-                'Nhân đôi (x2) tốc độ tích lũy FitPoints mỗi ngày',
+                'Không giới hạn AI Pose 12 bài tập 4 nhóm cơ',
+                'Lộ trình cá nhân hóa & Dinh dưỡng theo hồ sơ',
+                'Nhập thực phẩm tính calo & x2 FitPoints',
               ],
       );
     }
+    final remaining = aiTurns ?? profile.aiTurnsRemaining;
     return MembershipStatus(
       tier: MembershipTier.freemium,
-      title: 'Freemium (Cơ bản)',
-      badgeText: 'Giới hạn 2 bài AI/ngày',
+      title: 'Gói Free (Miễn phí)',
+      badgeText: 'Free · còn $remaining/10 lượt AI',
       description:
-          'Bạn đang dùng bản miễn phí. Nhập mã từ quầy lễ tân phòng gym đối tác (B2B2C) hoặc chọn gói cá nhân (B2C) bên dưới.',
+          'Gói Free: còn $remaining/10 lượt AI · Lộ trình chung, chưa mở khóa dinh dưỡng.',
       unlockedBenefits: unlockedBenefits.isNotEmpty
           ? unlockedBenefits
           : const [
-              'Xem Lịch mẫu tân thủ theo khuyến nghị ACSM',
-              'Giới hạn 2 lượt AI Pose/ngày',
+              'Video hướng dẫn & lộ trình chung',
+              'AI Pose tối đa 10 lượt miễn phí',
             ],
     );
   }
@@ -277,41 +366,63 @@ class FitGoStateStore extends ChangeNotifier {
     List<String>? benefits,
     String? activatedCode,
   }) {
-    final gymName = (homeGymMap?['name'] as String?) ?? profile.homeGymName;
+    final gymName = (homeGymMap?['name'] as String?) ??
+        (userMap['homeGymId'] == null ? null : profile.homeGymName);
+    final rawAiTurns =
+        (userMap['aiTurnsRemaining'] as num?)?.toInt() ?? profile.aiTurnsRemaining;
+
     profile = UserProfile(
       email: (userMap['email'] as String?) ?? profile.email,
       fullName: (userMap['fullName'] as String?) ?? profile.fullName,
-      goal: (userMap['fitnessGoal'] as String?) ?? profile.goal,
+      goal: (userMap['fitnessGoal'] as String?) ?? 'Giảm mỡ',
       experienceLevel: mapExperienceLevelToLabel(
         userMap['experienceLevel'] as String?,
       ),
       sessionsPerWeek:
           (userMap['sessionsPerWeek'] as num?)?.toInt() ?? profile.sessionsPerWeek,
-      profileCompleted:
-          (userMap['profileCompleted'] as bool?) ?? profile.profileCompleted,
+      profileCompleted: (userMap['profileCompleted'] as bool?) ?? false,
+      heightCm: (userMap['heightCm'] as num?)?.toInt(),
+      weightKg: (userMap['weightKg'] as num?)?.toDouble(),
+      age: (userMap['age'] as num?)?.toInt(),
+      gender: userMap['gender'] != null
+          ? GenderOption.fromApi(userMap['gender'] as String?)
+          : null,
+      bmi: (userMap['bmi'] as num?)?.toDouble(),
+      targetKcal: (userMap['targetKcal'] as num?)?.toInt(),
+      targetProteinG: (userMap['targetProteinG'] as num?)?.toInt(),
+      aiTurnsRemaining: rawAiTurns,
+      linkedBankName: userMap['linkedBankName'] as String?,
+      linkedBankLast4: userMap['linkedBankLast4'] as String?,
+      linkedBankDisplay: userMap['linkedBankDisplay'] as String?,
+      autoRenew: (userMap['autoRenew'] as bool?) ?? false,
+      daysRemaining: (userMap['daysRemaining'] as num?)?.toInt(),
+      isExpiringSoon: (userMap['isExpiringSoon'] as bool?) ?? false,
+      membershipExpiresAtIso: userMap['membershipExpiresAt'] as String?,
       medicalDisclaimerAccepted:
-          (userMap['medicalDisclaimerAccepted'] as bool?) ??
-              profile.medicalDisclaimerAccepted,
+          (userMap['medicalDisclaimerAccepted'] as bool?) ?? false,
+      privacyConsentAccepted:
+          (userMap['privacyConsentAccepted'] as bool?) ?? false,
       homeGymName: gymName,
     );
     medicalDisclaimerAccepted = profile.medicalDisclaimerAccepted;
     streakDays = (userMap['streakDays'] as num?)?.toInt() ?? streakDays;
     isSamplePlan = !profile.profileCompleted;
 
-    final tierApi = userMap['membershipTier'] as String?;
+    final tierApi = (userMap['effectiveMembershipTier'] as String?) ??
+        (userMap['membershipTier'] as String?);
     membership = _buildMembershipStatus(
       tierApi: tierApi,
       unlockedBenefits: benefits ?? const [],
       gymName: gymName,
       activatedCode: activatedCode ?? membership.activatedCode,
       expiresAtIso: userMap['membershipExpiresAt'] as String?,
+      aiTurns: rawAiTurns,
     );
   }
 
   void _applyWalletPayload(Map<String, dynamic>? walletMap) {
     if (walletMap == null) return;
-    fitPoints =
-        (walletMap['balanceFitPoints'] as num?)?.toInt() ?? fitPoints;
+    fitPoints = (walletMap['balanceFitPoints'] as num?)?.toInt() ?? fitPoints;
     dailyEarnedPoints =
         (walletMap['dailyEarned'] as num?)?.toInt() ?? dailyEarnedPoints;
     dailyCap = (walletMap['dailyCap'] as num?)?.toInt() ?? dailyCap;
@@ -319,18 +430,24 @@ class FitGoStateStore extends ChangeNotifier {
 
   ExerciseItem _parseExercise(Map<String, dynamic> raw, int index) {
     final code = (raw['code'] as String?) ?? 'SQUAT';
+    final measType = (raw['measurementType'] as String?) ?? 'REPS';
     return ExerciseItem(
       id: (raw['id'] as String?) ?? code.toLowerCase(),
       exerciseCode: code,
       orderLabel: (index + 1).toString().padLeft(2, '0'),
       name: (raw['name'] as String?) ?? code,
+      groupCode: ExerciseGroupCode.fromApi(raw['groupCode'] as String?),
+      groupName: (raw['groupName'] as String?) ?? 'Tập chân',
+      videoUrl: raw['videoUrl'] as String?,
+      isTodayFeatured: (raw['isTodayFeatured'] as bool?) ?? false,
       targetMuscles: (raw['targetMuscles'] as String?) ?? '',
-      prescription: (raw['prescription'] as String?) ?? '3 hiệp',
+      prescription: (raw['prescription'] as String?) ?? '3×12',
       targetReps: (raw['targetReps'] as num?)?.toInt() ?? 12,
       pointsPerRep: (raw['pointsPerRep'] as num?)?.toInt() ?? 10,
       guideSummary: (raw['guideSummary'] as String?) ?? '',
       safetyNote: (raw['safetyNote'] as String?) ?? '',
-      isHoldExercise: code == 'PLANK',
+      isHoldExercise:
+          measType == 'SECONDS' || code == 'PLANK' || code == 'ARM_CIRCLES',
     );
   }
 
@@ -345,6 +462,48 @@ class FitGoStateStore extends ChangeNotifier {
       costPoints: (raw['costFitPoints'] as num?)?.toInt() ?? 0,
       stock: (raw['stock'] as num?)?.toInt() ?? 0,
       discountLabel: raw['discountLabel'] as String?,
+    );
+  }
+
+  FoodItemModel _parseFoodItem(Map<String, dynamic> raw) {
+    return FoodItemModel(
+      id: (raw['id'] as String?) ?? '',
+      code: (raw['code'] as String?) ?? '',
+      name: (raw['name'] as String?) ?? '',
+      kcalPer100g: (raw['kcalPer100g'] as num?)?.toInt() ?? 0,
+      proteinPer100g: (raw['proteinPer100g'] as num?)?.toDouble() ?? 0,
+      carbsPer100g: (raw['carbsPer100g'] as num?)?.toDouble() ?? 0,
+      fatPer100g: (raw['fatPer100g'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  NutritionTodaySummary _parseNutritionSummary(Map<String, dynamic> raw) {
+    final profileMap = (raw['profile'] as Map<String, dynamic>?) ?? {};
+    final rawMeals = (raw['meals'] as List<dynamic>?) ?? const [];
+    final meals = rawMeals.map((e) {
+      final m = e as Map<String, dynamic>;
+      return MealLogItem(
+        id: (m['id'] as String?) ?? '',
+        foodItemId: (m['foodItemId'] as String?) ?? '',
+        foodNameSnapshot: (m['foodNameSnapshot'] as String?) ?? '',
+        grams: (m['grams'] as num?)?.toInt() ?? 0,
+        kcal: (m['kcal'] as num?)?.toInt() ?? 0,
+        proteinG: (m['proteinG'] as num?)?.toDouble() ?? 0,
+        loggedDateKey: (m['loggedDateKey'] as String?) ?? '',
+        loggedAtLabel: _formatDateTimeLabel(m['loggedAt'] as String?),
+      );
+    }).toList();
+
+    return NutritionTodaySummary(
+      dateKey: (raw['dateKey'] as String?) ?? '',
+      meals: meals,
+      totalKcal: (raw['totalKcal'] as num?)?.toInt() ?? 0,
+      totalProteinG: (raw['totalProteinG'] as num?)?.toDouble() ?? 0,
+      isOverTarget: (raw['isOverTarget'] as bool?) ?? false,
+      overByKcal: (raw['overByKcal'] as num?)?.toInt() ?? 0,
+      targetKcal: (profileMap['targetKcal'] as num?)?.toInt(),
+      targetProteinG: (profileMap['targetProteinG'] as num?)?.toInt(),
+      bmi: (profileMap['bmi'] as num?)?.toDouble(),
     );
   }
 
@@ -427,6 +586,7 @@ class FitGoStateStore extends ChangeNotifier {
         return ApiActionResult(
           success: false,
           statusCode: res.statusCode,
+          errorCode: res.errorCode,
           errorMessage: res.errorMessage,
         );
       }
@@ -459,6 +619,7 @@ class FitGoStateStore extends ChangeNotifier {
         return ApiActionResult(
           success: false,
           statusCode: res.statusCode,
+          errorCode: res.errorCode,
           errorMessage: res.errorMessage,
         );
       }
@@ -478,12 +639,14 @@ class FitGoStateStore extends ChangeNotifier {
     isDemoAuthConnected = false;
     redeemedVouchers = [];
     walletTransactions = const [];
+    nutritionToday = NutritionTodaySummary.empty;
     notifyListeners();
   }
 
   Future<void> loadPublicCatalogs({bool notify = true}) async {
     final results = await Future.wait([
       _apiClient.fetchSubscriptionPlans(),
+      _apiClient.fetchPlanComparison(),
       _apiClient.fetchExercises(),
       _apiClient.fetchVouchers(),
     ]);
@@ -510,7 +673,28 @@ class FitGoStateStore extends ChangeNotifier {
       }
     }
 
-    final exRes = results[1];
+    final compRes = results[1];
+    if (compRes.success && compRes.data != null) {
+      final rawRows = compRes.data!['rows'] as List<dynamic>?;
+      if (rawRows != null && rawRows.isNotEmpty) {
+        planComparisonRows = rawRows.map((item) {
+          final m = item as Map<String, dynamic>;
+          return PlanComparisonRowModel(
+            feature: (m['feature'] as String?) ?? '',
+            freeValue: (m['freeValue'] as String?) ?? '',
+            premiumValue: (m['premiumValue'] as String?) ?? '',
+            freeIncluded: (m['freeIncluded'] as bool?) ?? false,
+            premiumIncluded: (m['premiumIncluded'] as bool?) ?? true,
+          );
+        }).toList();
+      }
+      final rawBanks = compRes.data!['supportedBanks'] as List<dynamic>?;
+      if (rawBanks != null && rawBanks.isNotEmpty) {
+        supportedBanks = rawBanks.map((e) => e.toString()).toList();
+      }
+    }
+
+    final exRes = results[2];
     if (exRes.success && exRes.data != null) {
       final rawEx = exRes.data!['exercises'] as List<dynamic>?;
       if (rawEx != null && rawEx.isNotEmpty) {
@@ -525,7 +709,7 @@ class FitGoStateStore extends ChangeNotifier {
       }
     }
 
-    final vRes = results[2];
+    final vRes = results[3];
     if (vRes.success && vRes.data != null) {
       final rawVouchers = vRes.data!['vouchers'] as List<dynamic>?;
       if (rawVouchers != null) {
@@ -564,7 +748,8 @@ class FitGoStateStore extends ChangeNotifier {
       isDemoAuthConnected = true;
       apiHealth = ApiHealthStatus(
         online: true,
-        dbStatus: apiHealth.dbStatus == 'offline' ? 'connected' : apiHealth.dbStatus,
+        dbStatus:
+            apiHealth.dbStatus == 'offline' ? 'connected' : apiHealth.dbStatus,
         redisStatus: apiHealth.redisStatus,
       );
     } else if (meRes.statusCode == 401) {
@@ -578,9 +763,359 @@ class FitGoStateStore extends ChangeNotifier {
       loadLeaderboard(notify: false),
       loadMyVouchers(notify: false),
       loadWalletTransactions(notify: false),
+      if (membership.isPremium) loadNutritionData(notify: false),
     ]);
 
     if (notify) notifyListeners();
+  }
+
+  Future<void> loadNutritionData({bool notify = true}) async {
+    if (!_apiClient.hasAccessToken || !membership.isPremium) {
+      nutritionToday = NutritionTodaySummary.empty;
+      if (notify) notifyListeners();
+      return;
+    }
+    isLoadingNutrition = true;
+    if (notify) notifyListeners();
+    try {
+      final results = await Future.wait([
+        _apiClient.fetchNutritionFoods(),
+        _apiClient.fetchNutritionToday(),
+      ]);
+      final foodsRes = results[0];
+      if (foodsRes.success && foodsRes.data != null) {
+        final rawFoods = foodsRes.data!['foods'] as List<dynamic>?;
+        if (rawFoods != null && rawFoods.isNotEmpty) {
+          foodCatalog = rawFoods
+              .map((e) => _parseFoodItem(e as Map<String, dynamic>))
+              .toList();
+        }
+      }
+      final todayRes = results[1];
+      if (todayRes.success && todayRes.data != null) {
+        nutritionToday = _parseNutritionSummary(todayRes.data!);
+      }
+    } finally {
+      isLoadingNutrition = false;
+      if (notify) notifyListeners();
+    }
+  }
+
+  Future<ApiActionResult<void>> acceptPrivacyConsentRemote() async {
+    if (_apiClient.hasAccessToken) {
+      final res = await _apiClient.updateProfile(
+        privacyConsentAccepted: true,
+        medicalDisclaimerAccepted: true,
+      );
+      if (res.success && res.data != null) {
+        final userMap = res.data!['user'] as Map<String, dynamic>?;
+        if (userMap != null) {
+          _applyUserPayload(userMap);
+        }
+        notifyListeners();
+        return const ApiActionResult(success: true);
+      }
+      if (res.statusCode != 0) {
+        return ApiActionResult(
+          success: false,
+          statusCode: res.statusCode,
+          errorMessage: res.errorMessage,
+        );
+      }
+    }
+    profile = profile.copyWith(
+      privacyConsentAccepted: true,
+      medicalDisclaimerAccepted: true,
+    );
+    medicalDisclaimerAccepted = true;
+    notifyListeners();
+    return const ApiActionResult(success: true);
+  }
+
+  Future<ApiActionResult<void>> saveProfileV2Remote({
+    String? fullName,
+    String? email,
+    int? heightCm,
+    double? weightKg,
+    int? age,
+    GenderOption? gender,
+    String? fitnessGoal,
+  }) async {
+    isSavingProfile = true;
+    notifyListeners();
+    try {
+      if (_apiClient.hasAccessToken) {
+        final res = await _apiClient.updateProfile(
+          fullName: fullName,
+          email: email,
+          heightCm: heightCm,
+          weightKg: weightKg,
+          age: age,
+          gender: gender?.apiValue,
+          fitnessGoal: fitnessGoal,
+        );
+        if (res.success && res.data != null) {
+          final userMap = res.data!['user'] as Map<String, dynamic>?;
+          final benefits = (res.data!['unlockedBenefits'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList();
+          if (userMap != null) {
+            _applyUserPayload(userMap, benefits: benefits);
+          }
+          if (membership.isPremium) {
+            await loadNutritionData(notify: false);
+          }
+          return const ApiActionResult(success: true);
+        }
+        return ApiActionResult(
+          success: false,
+          statusCode: res.statusCode,
+          errorCode: res.errorCode,
+          errorMessage: res.errorMessage ?? 'Không thể lưu hồ sơ.',
+        );
+      }
+
+      // Offline calculation fallback
+      final nextH = heightCm ?? profile.heightCm;
+      final nextW = weightKg ?? profile.weightKg;
+      final nextA = age ?? profile.age;
+      final nextG = gender ?? profile.gender;
+      final nextGoal = fitnessGoal ?? profile.goal;
+      MifflinStJeorMetrics? metrics;
+      if (nextH != null && nextW != null && nextA != null && nextG != null) {
+        metrics = calculateMifflinStJeorDart(
+          heightCm: nextH,
+          weightKg: nextW,
+          age: nextA,
+          gender: nextG,
+          fitnessGoal: nextGoal,
+        );
+      }
+      profile = profile.copyWith(
+        fullName: fullName ?? profile.fullName,
+        email: email ?? profile.email,
+        heightCm: nextH,
+        weightKg: nextW,
+        age: nextA,
+        gender: nextG,
+        goal: nextGoal,
+        bmi: metrics?.bmi ?? profile.bmi,
+        targetKcal: metrics?.targetKcal ?? profile.targetKcal,
+        targetProteinG: metrics?.targetProteinG ?? profile.targetProteinG,
+        profileCompleted: true,
+      );
+      return const ApiActionResult(success: true);
+    } finally {
+      isSavingProfile = false;
+      notifyListeners();
+    }
+  }
+
+  Future<ApiActionResult<NutritionTodaySummary>> logNutritionMealRemote({
+    required String foodItemId,
+    required int grams,
+  }) async {
+    isLoggingMeal = true;
+    notifyListeners();
+    try {
+      final res = await _apiClient.logNutritionMeal(
+        foodItemId: foodItemId,
+        grams: grams,
+      );
+      if (res.success && res.data != null) {
+        final summaryMap = res.data!['summary'] as Map<String, dynamic>?;
+        if (summaryMap != null) {
+          nutritionToday = _parseNutritionSummary(summaryMap);
+        } else {
+          await loadNutritionData(notify: false);
+        }
+        return ApiActionResult(success: true, data: nutritionToday);
+      }
+      return ApiActionResult(
+        success: false,
+        statusCode: res.statusCode,
+        errorCode: res.errorCode,
+        errorMessage: res.errorMessage ?? 'Không thể thêm thực phẩm.',
+      );
+    } finally {
+      isLoggingMeal = false;
+      notifyListeners();
+    }
+  }
+
+  Future<ApiActionResult<NutritionTodaySummary>> deleteNutritionMealRemote(
+    String mealId,
+  ) async {
+    isLoggingMeal = true;
+    notifyListeners();
+    try {
+      final res = await _apiClient.deleteNutritionMeal(mealId);
+      if (res.success && res.data != null) {
+        final summaryMap = res.data!['summary'] as Map<String, dynamic>?;
+        if (summaryMap != null) {
+          nutritionToday = _parseNutritionSummary(summaryMap);
+        } else {
+          await loadNutritionData(notify: false);
+        }
+        return ApiActionResult(success: true, data: nutritionToday);
+      }
+      return ApiActionResult(
+        success: false,
+        statusCode: res.statusCode,
+        errorCode: res.errorCode,
+        errorMessage: res.errorMessage ?? 'Không thể xóa bữa ăn.',
+      );
+    } finally {
+      isLoggingMeal = false;
+      notifyListeners();
+    }
+  }
+
+  Future<ApiActionResult<void>> bankSubscribeRemote({
+    required String bankName,
+    required String accountNumber,
+    required bool autoRenewConsent,
+  }) async {
+    isCheckingOutB2c = true;
+    notifyListeners();
+    try {
+      final res = await _apiClient.bankSubscribe(
+        bankName: bankName,
+        accountNumber: accountNumber,
+        autoRenewConsent: autoRenewConsent,
+      );
+      if (!res.success || res.data == null) {
+        return ApiActionResult(
+          success: false,
+          statusCode: res.statusCode,
+          errorCode: res.errorCode,
+          errorMessage: res.errorMessage ?? 'Liên kết ngân hàng thất bại.',
+        );
+      }
+      await hydrateAuthenticatedSession(notify: false);
+      return const ApiActionResult(success: true);
+    } finally {
+      isCheckingOutB2c = false;
+      notifyListeners();
+    }
+  }
+
+  Future<ApiActionResult<String>> cancelAutoRenewRemote() async {
+    isCheckingOutB2c = true;
+    notifyListeners();
+    try {
+      final res = await _apiClient.cancelAutoRenew();
+      if (!res.success || res.data == null) {
+        return ApiActionResult(
+          success: false,
+          statusCode: res.statusCode,
+          errorMessage: res.errorMessage ?? 'Không thể hủy gia hạn gói tháng.',
+        );
+      }
+      await hydrateAuthenticatedSession(notify: false);
+      return ApiActionResult(
+        success: true,
+        data: (res.data!['message'] as String?) ??
+            'Đã hủy tự động gia hạn. Gói Premium còn hiệu lực đến hết hạn.',
+      );
+    } finally {
+      isCheckingOutB2c = false;
+      notifyListeners();
+    }
+  }
+
+  Future<ApiActionResult<void>> wipeAccountDataRemote() async {
+    if (isWipingData) {
+      return const ApiActionResult(success: false, errorMessage: 'Đang xóa…');
+    }
+    isWipingData = true;
+    notifyListeners();
+    try {
+      final res = await _apiClient.wipeMyData();
+      if (!res.success || res.data == null) {
+        return ApiActionResult(
+          success: false,
+          statusCode: res.statusCode,
+          errorMessage: res.errorMessage ?? 'Không thể xóa dữ liệu tài khoản.',
+        );
+      }
+      final userMap = res.data!['user'] as Map<String, dynamic>?;
+      final walletMap = res.data!['wallet'] as Map<String, dynamic>?;
+      final benefits = (res.data!['unlockedBenefits'] as List<dynamic>?)
+          ?.map((e) => e.toString())
+          .toList();
+      if (userMap != null) {
+        _applyUserPayload(userMap, homeGymMap: null, benefits: benefits);
+      }
+      _applyWalletPayload(walletMap);
+      redeemedVouchers = [];
+      walletTransactions = const [];
+      nutritionToday = NutritionTodaySummary.empty;
+      return const ApiActionResult(success: true);
+    } finally {
+      isWipingData = false;
+      notifyListeners();
+    }
+  }
+
+  Future<ApiActionResult<StartSessionResult>> startAiWorkoutSessionRemote(
+    ExerciseItem exercise,
+  ) async {
+    if (isStartingAiSession) {
+      return const ApiActionResult(
+        success: false,
+        errorMessage: 'Đang khởi tạo phiên tập…',
+      );
+    }
+    isStartingAiSession = true;
+    notifyListeners();
+    try {
+      if (!_apiClient.hasAccessToken) {
+        final login = await _apiClient.loginDemoMember();
+        if (login != null) {
+          isAuthenticated = true;
+          isDemoAuthConnected = true;
+        }
+      }
+      final res = await _apiClient.startWorkoutSession(
+        exerciseCode: exercise.exerciseCode,
+        title: '${exercise.name} · AI Pose',
+      );
+      if (res.success && res.data != null) {
+        final d = res.data!;
+        final nextTurns =
+            (d['aiTurnsRemaining'] as num?)?.toInt() ?? profile.aiTurnsRemaining;
+        final unlimited = (d['isUnlimited'] as bool?) ?? membership.isPremium;
+        profile = profile.copyWith(aiTurnsRemaining: nextTurns);
+        if (!unlimited) {
+          membership = _buildMembershipStatus(
+            tierApi: 'FREE',
+            unlockedBenefits: membership.unlockedBenefits,
+            aiTurns: nextTurns,
+          );
+        }
+        return ApiActionResult(
+          success: true,
+          data: StartSessionResult(
+            sessionId: (d['sessionId'] as String?) ?? '',
+            isUnlimited: unlimited,
+            aiTurnsRemaining: nextTurns,
+          ),
+        );
+      }
+      if (res.errorCode == 'AI_QUOTA_EXCEEDED') {
+        profile = profile.copyWith(aiTurnsRemaining: 0);
+      }
+      return ApiActionResult(
+        success: false,
+        statusCode: res.statusCode,
+        errorCode: res.errorCode,
+        errorMessage: res.errorMessage ?? 'Không thể bắt đầu phiên tập AI.',
+      );
+    } finally {
+      isStartingAiSession = false;
+      notifyListeners();
+    }
   }
 
   Future<void> loadTodayPlan({bool notify = true}) async {
@@ -589,8 +1124,7 @@ class FitGoStateStore extends ChangeNotifier {
     if (res.success && res.data != null) {
       final d = res.data!;
       isSamplePlan = (d['isSamplePlan'] as bool?) ?? isSamplePlan;
-      todayPlanTitle =
-          (d['planTitle'] as String?) ?? 'Lịch mẫu tân thủ (Khuyến nghị ACSM)';
+      todayPlanTitle = (d['planTitle'] as String?) ?? 'Lộ trình chung';
       dailyEarnedPoints =
           (d['dailyEarned'] as num?)?.toInt() ?? dailyEarnedPoints;
       dailyCap = (d['dailyCap'] as num?)?.toInt() ?? dailyCap;
@@ -615,8 +1149,7 @@ class FitGoStateStore extends ChangeNotifier {
       final res = await _apiClient.fetchLeaderboard();
       if (res.success && res.data != null) {
         final d = res.data!;
-        leaderboardGymName =
-            (d['gymName'] as String?) ?? leaderboardGymName;
+        leaderboardGymName = (d['gymName'] as String?) ?? leaderboardGymName;
         leaderboardSource = (d['source'] as String?) ?? 'postgres';
         final rawEntries = d['entries'] as List<dynamic>?;
         if (rawEntries != null) {
@@ -689,7 +1222,7 @@ class FitGoStateStore extends ChangeNotifier {
             redemptionCode: code,
             costFitPoints: (m['costFitPoints'] as num?)?.toInt() ?? 0,
             status: (m['status'] as String?) ?? 'ISSUED',
-            redeemedAtLabel: _formatDateLabel(m['redeemedAt'] as String?),
+            redeemedAtLabel: _formatDateTimeLabel(m['redeemedAt'] as String?),
           );
         }).toList();
       }
@@ -712,7 +1245,7 @@ class FitGoStateStore extends ChangeNotifier {
             balanceBefore: (m['balanceBefore'] as num?)?.toInt() ?? 0,
             balanceAfter: (m['balanceAfter'] as num?)?.toInt() ?? 0,
             description: (m['description'] as String?) ?? '',
-            createdAtLabel: _formatDateLabel(m['createdAt'] as String?),
+            createdAtLabel: _formatDateTimeLabel(m['createdAt'] as String?),
           );
         }).toList();
       }
@@ -720,582 +1253,63 @@ class FitGoStateStore extends ChangeNotifier {
     }
   }
 
-  Future<ApiActionResult<void>> updateProfileRemote({
-    required String goal,
-    required String experienceLevel,
-    required int sessionsPerWeek,
-    bool medicalDisclaimerAccepted = true,
-  }) async {
-    isSavingProfile = true;
-    notifyListeners();
-    try {
-      if (_apiClient.hasAccessToken) {
-        final res = await _apiClient.updateProfile(
-          fitnessGoal: goal,
-          experienceLevel: mapExperienceLabelToApi(experienceLevel),
-          sessionsPerWeek: sessionsPerWeek,
-          medicalDisclaimerAccepted: medicalDisclaimerAccepted,
-        );
-        if (res.success && res.data != null) {
-          final userMap = res.data!['user'] as Map<String, dynamic>?;
-          final benefits = (res.data!['unlockedBenefits'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList();
-          if (userMap != null) {
-            _applyUserPayload(userMap, benefits: benefits);
-          }
-          await loadTodayPlan(notify: false);
-          return const ApiActionResult(success: true);
-        }
-        if (res.statusCode != 0) {
-          return ApiActionResult(
-            success: false,
-            statusCode: res.statusCode,
-            errorMessage: res.errorMessage,
-          );
-        }
-      }
-
-      // Offline fallback
-      updateProfile(
-        goal: goal,
-        experienceLevel: experienceLevel,
-        sessionsPerWeek: sessionsPerWeek,
-      );
-      return const ApiActionResult(success: true);
-    } finally {
-      isSavingProfile = false;
-      notifyListeners();
-    }
-  }
-
-  Future<ApiActionResult<void>> acceptMedicalDisclaimerRemote() async {
-    if (_apiClient.hasAccessToken) {
-      final res = await _apiClient.updateProfile(
-        medicalDisclaimerAccepted: true,
-      );
-      if (res.success && res.data != null) {
-        final userMap = res.data!['user'] as Map<String, dynamic>?;
-        if (userMap != null) {
-          _applyUserPayload(userMap);
-        }
-        notifyListeners();
-        return const ApiActionResult(success: true);
-      }
-    }
-    medicalDisclaimerAccepted = true;
-    profile = profile.copyWith(medicalDisclaimerAccepted: true);
-    notifyListeners();
-    return const ApiActionResult(success: true);
-  }
-
-  void updateProfile({
-    required String goal,
-    required String experienceLevel,
-    required int sessionsPerWeek,
-  }) {
-    profile = profile.copyWith(
-      goal: goal,
-      experienceLevel: experienceLevel,
-      sessionsPerWeek: sessionsPerWeek,
-      profileCompleted: true,
-    );
-    isSamplePlan = false;
-    todayPlanTitle = 'Lộ trình cá nhân hóa ($experienceLevel)';
-    notifyListeners();
-  }
-
-  Future<ApiActionResult<Map<String, dynamic>>> activateGymCodeRemote(
-    String rawCode,
-  ) async {
-    final code = rawCode.trim().toUpperCase();
-    if (code.isEmpty) {
+  Future<ApiActionResult<String>> activateGymCodeRemote(String rawCode) async {
+    final normalized = rawCode.trim().toUpperCase();
+    if (normalized.isEmpty) {
       return const ApiActionResult(
         success: false,
-        statusCode: 400,
-        errorMessage: 'Vui lòng nhập mã phòng gym hoặc chọn mã mẫu FITGOGYM26.',
+        errorMessage: 'Vui lòng nhập mã kích hoạt từ phòng gym đối tác.',
       );
     }
 
     isActivatingCode = true;
     notifyListeners();
-
     try {
-      if (!apiHealth.online && !_apiClient.hasAccessToken) {
-        final fallbackErr = activateGymCode(code);
+      final res = await _apiClient.activateGymCode(normalized);
+      if (res.success && res.data != null) {
+        final d = res.data!;
+        final gymMap = d['gymPartner'] as Map<String, dynamic>?;
+        final gymName = (gymMap?['name'] as String?) ?? 'FitGym Q.10';
+        final bonus = (d['welcomeBonusFitPoints'] as num?)?.toInt() ?? 100;
+        await hydrateAuthenticatedSession(notify: false);
         return ApiActionResult(
-          success: fallbackErr == null,
-          statusCode: fallbackErr == null ? 200 : 400,
-          errorMessage: fallbackErr,
+          success: true,
+          data:
+              'Kích hoạt thành công FitGo Premium B2B2C tài trợ bởi $gymName (+$bonus FitPoints)!',
         );
       }
-
-      if (!_apiClient.hasAccessToken) {
-        return const ApiActionResult(
-          success: false,
-          statusCode: 401,
-          errorMessage: 'Vui lòng đăng nhập tài khoản hội viên trước khi kích hoạt mã.',
-        );
-      }
-
-      final res = await _apiClient.activateGymCode(code);
-      if (!res.success || res.data == null) {
-        if (res.statusCode == 0) {
-          final fallbackErr = activateGymCode(code);
-          return ApiActionResult(
-            success: fallbackErr == null,
-            errorMessage: fallbackErr ?? res.errorMessage,
-          );
-        }
-        return res;
-      }
-
-      final data = res.data!;
-      final gymMap = data['gymPartner'] as Map<String, dynamic>?;
-      final gymName = (gymMap?['name'] as String?) ?? 'FitGym Q.10';
-      final benefits = (data['unlockedBenefits'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          const <String>[];
-      final walletMap = data['wallet'] as Map<String, dynamic>?;
-      _applyWalletPayload(walletMap);
-
-      membership = _buildMembershipStatus(
-        tierApi: data['membershipTier'] as String?,
-        unlockedBenefits: benefits,
-        gymName: gymName,
-        activatedCode: (data['activatedCode'] as String?) ?? code,
-        expiresAtIso: data['membershipExpiresAt'] as String?,
+      return ApiActionResult(
+        success: false,
+        statusCode: res.statusCode,
+        errorMessage: res.errorMessage ?? 'Không thể kích hoạt mã phòng gym.',
       );
-      profile = profile.copyWith(homeGymName: gymName);
-
-      await Future.wait([
-        loadLeaderboard(notify: false),
-        loadWalletTransactions(notify: false),
-      ]);
-
-      return res;
     } finally {
       isActivatingCode = false;
       notifyListeners();
     }
   }
 
-  String? activateGymCode(String rawCode) {
-    final code = rawCode.trim().toUpperCase();
-    if (code.isEmpty) {
-      return 'Vui lòng nhập mã phòng gym hoặc bấm mã mẫu FITGOGYM26.';
-    }
-    if (!FitGoSeedData.validGymCodes.contains(code)) {
-      return 'Mã "$code" không hợp lệ trong chế độ dự phòng. Hãy thử FITGOGYM26.';
-    }
-
-    membership = MembershipStatus(
-      tier: MembershipTier.b2b2cGym,
-      title: 'FitGo Premium B2B2C',
-      badgeText: 'Tài trợ bởi FitGym Q.10',
-      description:
-          'Mã $code hợp lệ! Phòng gym đối tác đã tài trợ toàn bộ đặc quyền FitGo Premium cho bạn.',
-      partnerGymName: 'FitGym Q.10',
-      activatedCode: code,
-      unlockedBenefits: const [
-        'Không giới hạn AI Pose phân tích 33 điểm khớp (MediaPipe Edge AI)',
-        'Mở khóa toàn bộ lộ trình cá nhân hóa theo khuyến nghị ACSM',
-        'Thực đơn Macro món Việt tự động điều chỉnh theo buổi tập',
-        'Nhân đôi (x2) tốc độ tích lũy FitPoints đổi quà Reward Hub',
-      ],
-    );
-    notifyListeners();
-    return null;
-  }
-
-  Future<ApiActionResult<B2cOrderReceipt>> checkoutB2cRemote(
-    B2cPlanOption plan,
-    String paymentProvider,
-  ) async {
-    isCheckingOutB2c = true;
-    notifyListeners();
-    try {
-      if (!_apiClient.hasAccessToken) {
-        if (!apiHealth.online) {
-          activateB2cPlan(plan);
-          return ApiActionResult(
-            success: true,
-            data: B2cOrderReceipt(
-              orderCode: 'FG-B2C-OFFLINE',
-              planCode: plan.planCode,
-              amountVnd: plan.amountVnd,
-              durationDays: plan.durationDays,
-              paymentProvider: paymentProvider,
-              status: 'PAID',
-            ),
-          );
-        }
-        return const ApiActionResult(
-          success: false,
-          statusCode: 401,
-          errorMessage: 'Vui lòng đăng nhập tài khoản hội viên trước khi thanh toán.',
-        );
-      }
-
-      final res = await _apiClient.checkoutB2cMock(
-        planCode: plan.planCode,
-        paymentProvider: paymentProvider,
-      );
-
-      if (!res.success || res.data == null) {
-        return ApiActionResult(
-          success: false,
-          statusCode: res.statusCode,
-          errorMessage: res.errorMessage,
-        );
-      }
-
-      final d = res.data!;
-      final orderMap = (d['order'] as Map<String, dynamic>?) ?? {};
-      final benefits = (d['unlockedBenefits'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          const <String>[];
-      final expiresIso = d['membershipExpiresAt'] as String?;
-
-      membership = _buildMembershipStatus(
-        tierApi: d['membershipTier'] as String?,
-        unlockedBenefits: benefits,
-        expiresAtIso: expiresIso,
-      );
-
-      return ApiActionResult(
-        success: true,
-        statusCode: 201,
-        data: B2cOrderReceipt(
-          orderCode: (orderMap['orderCode'] as String?) ?? 'FG-B2C',
-          planCode: (orderMap['planCode'] as String?) ?? plan.planCode,
-          amountVnd: (orderMap['amountVnd'] as num?)?.toInt() ?? plan.amountVnd,
-          durationDays:
-              (orderMap['durationDays'] as num?)?.toInt() ?? plan.durationDays,
-          paymentProvider:
-              (orderMap['paymentProvider'] as String?) ?? paymentProvider,
-          status: (orderMap['status'] as String?) ?? 'PAID',
-          expiresAtLabel: _formatDateLabel(expiresIso),
-        ),
-      );
-    } finally {
-      isCheckingOutB2c = false;
-      notifyListeners();
-    }
-  }
-
-  void activateB2cPlan(B2cPlanOption plan) {
-    membership = MembershipStatus(
-      tier: MembershipTier.b2cPersonal,
-      title: 'FitGo Premium Cá nhân (${plan.priceText}${plan.periodText})',
-      badgeText: 'Gói B2C • Thanh toán giả lập',
-      description:
-          'Đã kích hoạt ${plan.name}. Giao dịch giả lập qua cổng thanh toán B2C.',
-      unlockedBenefits: const [
-        'Không giới hạn AI Pose sửa tư thế thời gian thực',
-        'Thực đơn Macro & Calo bản địa hóa theo mục tiêu',
-        'Nhân đôi (x2) tốc độ tích lũy FitPoints mỗi ngày',
-      ],
-    );
-    notifyListeners();
-  }
-
-  void selectExercise(ExerciseItem item) {
-    selectedExercise = item;
-    repCount = 0;
-    sessionPoints = 0;
-    aiFeedback = AiFeedback(
-      isFormCorrect: true,
-      coachingMessage:
-          'Sẵn sàng tập ${item.name}! Đặt điện thoại đúng khung hướng dẫn để AI bắt rõ 33 điểm khớp nhé.',
-      kneeAngleLabel: item.isHoldExercise ? 'Độ thẳng: --°' : 'Chuẩn bị: 175°',
-      backAngleLabel: item.isHoldExercise ? 'Giữ chuẩn: 0s' : 'Thẳng: 172°',
-      accuracyPercent: 95,
-    );
-    notifyListeners();
-  }
-
-  void setAiMode(AiPoseMode mode) {
-    if (aiMode == mode) return;
-    aiMode = mode;
-    repCount = 0;
-    sessionPoints = 0;
-    aiFeedback = AiFeedback(
-      isFormCorrect: true,
-      coachingMessage: mode == AiPoseMode.simulation
-          ? 'Chế độ Mô phỏng Dự phòng sẵn sàng — bấm Rep chuẩn để thử nghiệm nhanh.'
-          : 'Sẵn sàng tập ${selectedExercise.name}! Bắt đầu để AI phân tích 33 điểm khớp.',
-      kneeAngleLabel:
-          selectedExercise.isHoldExercise ? 'Độ thẳng: --°' : 'Chuẩn bị: 175°',
-      backAngleLabel:
-          selectedExercise.isHoldExercise ? 'Giữ chuẩn: 0s' : 'Thẳng: 172°',
-      accuracyPercent: 95,
-    );
-    notifyListeners();
-  }
-
-  void toggleAiMode(bool simulation) {
-    setAiMode(simulation ? AiPoseMode.simulation : AiPoseMode.camera);
-  }
-
-  void toggleSound() {
-    soundEnabled = !soundEnabled;
-    notifyListeners();
-  }
-
-  void updateLivePoseAnalysis(PoseAnalysisResult result) {
-    final multiplier = membership.isPremium ? 2 : 1;
-    final estimated =
-        result.repCount * selectedExercise.pointsPerRep * multiplier;
-    final remainingCap = math.max(0, dailyCap - dailyEarnedPoints);
-
-    repCount = result.repCount;
-    sessionPoints = math.min(estimated, remainingCap);
-    aiFeedback = AiFeedback(
-      isFormCorrect: result.isFormCorrect,
-      coachingMessage: result.coachingMessage,
-      kneeAngleLabel: result.primaryAngleLabel,
-      backAngleLabel: result.secondaryAngleLabel,
-      accuracyPercent: result.instantAccuracy.round().clamp(0, 100),
-    );
-    notifyListeners();
-  }
-
-  /// Returns warning message if Daily Cap reached, otherwise null.
-  String? simulateGoodRep() {
-    final increment = selectedExercise.isHoldExercise ? 5 : 1;
-    repCount = (repCount + increment).clamp(0, 500);
-
-    final multiplier = membership.isPremium ? 2 : 1;
-    final rewardPerStep =
-        increment * selectedExercise.pointsPerRep * multiplier;
-    final remainingCap = math.max(0, dailyCap - dailyEarnedPoints);
-    final projectedTotal = math.min(
-      repCount * selectedExercise.pointsPerRep * multiplier,
-      remainingCap,
-    );
-    sessionPoints = projectedTotal;
-
-    if (remainingCap <= 0) {
-      aiFeedback = AiFeedback(
-        isFormCorrect: true,
-        coachingMessage:
-            'Tuyệt vời! Bạn đã chạm trần $dailyCap FitPoints/ngày (Daily Cap) để đảm bảo tập luyện lành mạnh nhé.',
-        kneeAngleLabel:
-            selectedExercise.isHoldExercise ? 'Độ thẳng: 176°' : 'Đạt chuẩn: 90°',
-        backAngleLabel:
-            selectedExercise.isHoldExercise ? 'Giữ chuẩn: ${repCount}s' : 'Thẳng: 170°',
-        accuracyPercent: 98,
-      );
-      notifyListeners();
-      return 'Đã đạt trần $dailyCap FitPoints/ngày (Daily Cap chống gian lận).';
-    }
-
-    final unitLabel = selectedExercise.isHoldExercise
-        ? '${repCount}s chuẩn'
-        : 'Rep #$repCount';
-    aiFeedback = AiFeedback(
-      isFormCorrect: true,
-      coachingMessage:
-          'Tuyệt vời! $unitLabel (+${math.min(rewardPerStep, remainingCap)} FitPoints dự kiến). Bấm Hoàn thành để lưu vào ví nhé!',
-      kneeAngleLabel:
-          selectedExercise.isHoldExercise ? 'Độ thẳng: 176°' : 'Đạt chuẩn: 90°',
-      backAngleLabel:
-          selectedExercise.isHoldExercise ? 'Giữ chuẩn: ${repCount}s' : 'Thẳng: 170°',
-      accuracyPercent: 98,
-    );
-    notifyListeners();
-    return null;
-  }
-
-  void simulateBadPosture() {
-    aiFeedback = AiFeedback(
-      isFormCorrect: false,
-      coachingMessage: selectedExercise.isHoldExercise
-          ? 'Hông hơi võng xuống rồi! Siết nhẹ cơ bụng để giữ đường thẳng vai–hông–gót chân.'
-          : 'Hạ hông thêm chút nữa và giữ lưng thẳng nhé, bạn sắp hoàn thành hiệp này rồi!',
-      kneeAngleLabel:
-          selectedExercise.isHoldExercise ? 'Độ thẳng: 142° (Võng)' : '124° (Chưa đủ sâu)',
-      backAngleLabel:
-          selectedExercise.isHoldExercise ? 'Tạm dừng đếm' : '141° (Hơi gù lưng)',
-      accuracyPercent: 68,
-    );
-    notifyListeners();
-  }
-
-  void retryAiSet() {
-    repCount = 0;
-    sessionPoints = 0;
-    aiFeedback = AiFeedback(
-      isFormCorrect: true,
-      coachingMessage:
-          'Đã đặt lại hiệp tập! Hít sâu, siết nhẹ cơ bụng và bắt đầu ${selectedExercise.name} cùng FitGo.',
-      kneeAngleLabel:
-          selectedExercise.isHoldExercise ? 'Độ thẳng: --°' : 'Sẵn sàng: 176°',
-      backAngleLabel:
-          selectedExercise.isHoldExercise ? 'Giữ chuẩn: 0s' : 'Thẳng: 172°',
-      accuracyPercent: 95,
-    );
-    notifyListeners();
-  }
-
-  Future<WorkoutSubmissionResult> completeWorkoutSession(
-    WorkoutSessionPayload payload,
-  ) async {
-    isSubmittingWorkout = true;
-    notifyListeners();
-
-    try {
-      final apiRes = await _apiClient.submitWorkoutSession(payload);
-      if (apiRes.success && apiRes.data != null) {
-        final data = apiRes.data!;
-        final walletMap = data['wallet'] as Map<String, dynamic>?;
-        final awarded = (data['pointsAwarded'] as num?)?.toInt() ?? 0;
-        final rawPts = (data['rawPoints'] as num?)?.toInt() ?? awarded;
-        final mult = (data['multiplier'] as num?)?.toInt() ?? 1;
-        final isCapped = (data['capped'] as bool?) ?? false;
-        final nextDailyEarned =
-            (data['dailyEarned'] as num?)?.toInt() ?? dailyEarnedPoints;
-        final nextDailyCap = (data['dailyCap'] as num?)?.toInt() ?? dailyCap;
-        final nextRemaining = (data['remainingDailyCap'] as num?)?.toInt() ??
-            math.max(0, nextDailyCap - nextDailyEarned);
-        final nextStreak =
-            (data['streakDays'] as num?)?.toInt() ?? streakDays;
-        final nextBalance =
-            (walletMap?['balanceFitPoints'] as num?)?.toInt() ??
-                (fitPoints + awarded);
-
-        fitPoints = nextBalance;
-        dailyEarnedPoints = nextDailyEarned;
-        dailyCap = nextDailyCap;
-        streakDays = nextStreak;
-        isDemoAuthConnected = true;
-        isAuthenticated = true;
-        apiHealth = const ApiHealthStatus(
-          online: true,
-          dbStatus: 'connected',
-          redisStatus: 'connected',
-        );
-
-        repCount = 0;
-        sessionPoints = 0;
-
-        await Future.wait([
-          loadLeaderboard(notify: false),
-          loadWalletTransactions(notify: false),
-        ]);
-
-        return WorkoutSubmissionResult(
-          syncedToBackend: true,
-          statusMessage: 'Đã đồng bộ dữ liệu thật với máy chủ FitGo',
-          exerciseCode: payload.exerciseCode,
-          repCount: payload.repCount,
-          accuracyScore: payload.accuracyScore,
-          postureErrors: payload.postureErrors,
-          pointsAwarded: awarded,
-          rawPoints: rawPts,
-          multiplier: mult,
-          capped: isCapped,
-          dailyEarned: nextDailyEarned,
-          dailyCap: nextDailyCap,
-          remainingDailyCap: nextRemaining,
-          streakDays: nextStreak,
-          walletBalance: nextBalance,
-          payloadByteSize: payload.payloadByteSize,
-        );
-      }
-
-      // Offline graceful fallback
-      final multiplier = membership.isPremium ? 2 : 1;
-      final rawPts = payload.accuracyScore >= 50 && payload.repCount > 0
-          ? payload.repCount * selectedExercise.pointsPerRep * multiplier
-          : 0;
-      final remaining = math.max(0, dailyCap - dailyEarnedPoints);
-      final awarded = math.min(rawPts, remaining);
-      final isCapped =
-          awarded < rawPts || (dailyEarnedPoints >= dailyCap && rawPts > 0);
-
-      fitPoints += awarded;
-      dailyEarnedPoints += awarded;
-      streakDays = math.max(1, streakDays);
-      repCount = 0;
-      sessionPoints = 0;
-
-      return WorkoutSubmissionResult(
-        syncedToBackend: false,
-        statusMessage: apiRes.errorMessage ??
-            'Máy chủ ngoại tuyến — đã lưu kết quả cục bộ trên thiết bị.',
-        exerciseCode: payload.exerciseCode,
-        repCount: payload.repCount,
-        accuracyScore: payload.accuracyScore,
-        postureErrors: payload.postureErrors,
-        pointsAwarded: awarded,
-        rawPoints: rawPts,
-        multiplier: multiplier,
-        capped: isCapped,
-        dailyEarned: dailyEarnedPoints,
-        dailyCap: dailyCap,
-        remainingDailyCap: math.max(0, dailyCap - dailyEarnedPoints),
-        streakDays: streakDays,
-        walletBalance: fitPoints,
-        payloadByteSize: payload.payloadByteSize,
-      );
-    } finally {
-      isSubmittingWorkout = false;
-      notifyListeners();
-    }
-  }
-
-  bool logSuggestedMeal() {
-    if (mealLogged) return false;
-    mealLogged = true;
-    currentCalories += FitGoSeedData.dinnerSuggestion.calories;
-    currentProtein += FitGoSeedData.dinnerSuggestion.proteinGrams;
-    currentCarbs += 48;
-    currentFat += 12;
-    notifyListeners();
-    return true;
-  }
-
   Future<ApiActionResult<VoucherPreviewResult>> previewVoucherRemote(
     VoucherItem voucher,
   ) async {
-    if (!_apiClient.hasAccessToken) {
-      final after = fitPoints - voucher.costPoints;
-      return ApiActionResult(
-        success: true,
-        data: VoucherPreviewResult(
-          voucherId: voucher.id,
-          partnerName: voucher.brand,
-          title: voucher.title,
-          costFitPoints: voucher.costPoints,
-          balanceBefore: fitPoints,
-          balanceAfter: after,
-          stock: voucher.stock,
-          canRedeem: after >= 0 && voucher.stock > 0,
-          missingPoints: after < 0 ? after.abs() : 0,
-        ),
-      );
-    }
-
-    final res = await _apiClient.previewVoucher(voucher.id);
-    if (!res.success || res.data == null) {
-      if (res.statusCode == 0) {
-        final after = fitPoints - voucher.costPoints;
+    if (_apiClient.hasAccessToken) {
+      final res = await _apiClient.previewVoucher(voucher.id);
+      if (res.success && res.data != null) {
+        final d = res.data!;
         return ApiActionResult(
           success: true,
           data: VoucherPreviewResult(
-            voucherId: voucher.id,
-            partnerName: voucher.brand,
-            title: voucher.title,
-            costFitPoints: voucher.costPoints,
-            balanceBefore: fitPoints,
-            balanceAfter: after,
-            stock: voucher.stock,
-            canRedeem: after >= 0 && voucher.stock > 0,
-            missingPoints: after < 0 ? after.abs() : 0,
+            voucherId: (d['voucherId'] as String?) ?? voucher.id,
+            partnerName: (d['partnerName'] as String?) ?? voucher.brand,
+            title: (d['title'] as String?) ?? voucher.title,
+            costFitPoints:
+                (d['costFitPoints'] as num?)?.toInt() ?? voucher.costPoints,
+            balanceBefore: (d['balanceBefore'] as num?)?.toInt() ?? fitPoints,
+            balanceAfter: (d['balanceAfter'] as num?)?.toInt() ??
+                (fitPoints - voucher.costPoints),
+            stock: (d['stock'] as num?)?.toInt() ?? voucher.stock,
+            canRedeem: (d['canRedeem'] as bool?) ?? false,
+            missingPoints: (d['missingPoints'] as num?)?.toInt() ?? 0,
           ),
         );
       }
@@ -1306,20 +1320,19 @@ class FitGoStateStore extends ChangeNotifier {
       );
     }
 
-    final d = res.data!;
+    final canRedeem = fitPoints >= voucher.costPoints && voucher.stock > 0;
     return ApiActionResult(
       success: true,
-      statusCode: 200,
       data: VoucherPreviewResult(
-        voucherId: (d['voucherId'] as String?) ?? voucher.id,
-        partnerName: (d['partnerName'] as String?) ?? voucher.brand,
-        title: (d['title'] as String?) ?? voucher.title,
-        costFitPoints: (d['costFitPoints'] as num?)?.toInt() ?? voucher.costPoints,
-        balanceBefore: (d['balanceBefore'] as num?)?.toInt() ?? fitPoints,
-        balanceAfter: (d['balanceAfter'] as num?)?.toInt() ?? fitPoints,
-        stock: (d['stock'] as num?)?.toInt() ?? voucher.stock,
-        canRedeem: (d['canRedeem'] as bool?) ?? false,
-        missingPoints: (d['missingPoints'] as num?)?.toInt() ?? 0,
+        voucherId: voucher.id,
+        partnerName: voucher.brand,
+        title: voucher.title,
+        costFitPoints: voucher.costPoints,
+        balanceBefore: fitPoints,
+        balanceAfter: fitPoints - voucher.costPoints,
+        stock: voucher.stock,
+        canRedeem: canRedeem,
+        missingPoints: canRedeem ? 0 : (voucher.costPoints - fitPoints),
       ),
     );
   }
@@ -1327,54 +1340,39 @@ class FitGoStateStore extends ChangeNotifier {
   Future<ApiActionResult<RedeemedVoucher>> redeemVoucherRemote(
     VoucherItem voucher,
   ) async {
+    if (isRedeemingVoucher) {
+      return const ApiActionResult(
+        success: false,
+        errorMessage: 'Đang xử lý đổi ưu đãi…',
+      );
+    }
     isRedeemingVoucher = true;
     notifyListeners();
-    try {
-      if (!_apiClient.hasAccessToken) {
-        if (!apiHealth.online) {
-          final local = redeemVoucher(voucher);
-          if (local == null) {
-            return ApiActionResult(
-              success: false,
-              statusCode: 400,
-              errorMessage:
-                  'Bạn còn thiếu ${voucher.costPoints - fitPoints} FitPoints để đổi ưu đãi ${voucher.brand}.',
-            );
-          }
-          return ApiActionResult(success: true, data: local);
-        }
-        return const ApiActionResult(
-          success: false,
-          statusCode: 401,
-          errorMessage: 'Vui lòng đăng nhập tài khoản hội viên trước khi đổi quà.',
-        );
-      }
 
+    try {
       final res = await _apiClient.redeemVoucher(voucher.id);
       if (!res.success || res.data == null) {
         return ApiActionResult(
           success: false,
           statusCode: res.statusCode,
-          errorMessage: res.errorMessage,
+          errorMessage: res.errorMessage ?? 'Không thể đổi E-Voucher.',
         );
       }
 
       final d = res.data!;
-      final code = (d['redemptionCode'] as String?) ?? '';
-      final qr = (d['qrPayload'] as String?) ?? code;
-      final balanceAfter = (d['balanceAfter'] as num?)?.toInt();
-      if (balanceAfter != null) {
-        fitPoints = balanceAfter;
-      }
+      final walletMap = d['wallet'] as Map<String, dynamic>?;
+      _applyWalletPayload(walletMap);
 
+      final code = (d['redemptionCode'] as String?) ?? '';
       final redeemed = RedeemedVoucher(
-        id: (d['id'] as String?) ?? code,
+        id: (d['redemptionId'] as String?) ?? code,
         voucher: voucher,
-        qrCodeValue: qr,
+        qrCodeValue: (d['qrPayload'] as String?) ?? code,
         redemptionCode: code,
-        costFitPoints: (d['costFitPoints'] as num?)?.toInt() ?? voucher.costPoints,
+        costFitPoints:
+            (d['costFitPoints'] as num?)?.toInt() ?? voucher.costPoints,
         status: (d['status'] as String?) ?? 'ISSUED',
-        redeemedAtLabel: _formatDateLabel(d['redeemedAt'] as String?),
+        redeemedAtLabel: _formatDateTimeLabel(d['redeemedAt'] as String?),
       );
 
       await Future.wait([
@@ -1384,33 +1382,87 @@ class FitGoStateStore extends ChangeNotifier {
         loadLeaderboard(notify: false),
       ]);
 
-      return ApiActionResult(
-        success: true,
-        statusCode: 201,
-        data: redeemed,
-      );
+      return ApiActionResult(success: true, data: redeemed);
     } finally {
       isRedeemingVoucher = false;
       notifyListeners();
     }
   }
 
-  RedeemedVoucher? redeemVoucher(VoucherItem voucher) {
-    if (fitPoints < voucher.costPoints) {
-      return null;
-    }
-    fitPoints -= voucher.costPoints;
-    final codeNum = 100000 + (DateTime.now().millisecondsSinceEpoch % 899999);
-    final redeemed = RedeemedVoucher(
-      id: 'rv-${DateTime.now().microsecondsSinceEpoch}',
-      voucher: voucher,
-      qrCodeValue: 'FITGO:VOUCHER:FG-$codeNum',
-      redemptionCode: 'FG-$codeNum',
-      costFitPoints: voucher.costPoints,
-      redeemedAtLabel: 'Vừa đổi hôm nay',
-    );
-    redeemedVouchers = [redeemed, ...redeemedVouchers];
+  Future<WorkoutSubmissionResult> submitRealWorkoutSession(
+    WorkoutSessionPayload payload,
+  ) async {
+    isSubmittingWorkout = true;
     notifyListeners();
-    return redeemed;
+
+    try {
+      final apiRes = await _apiClient.submitWorkoutSession(payload);
+      if (apiRes.success && apiRes.data != null) {
+        final d = apiRes.data!;
+        final walletMap = d['wallet'] as Map<String, dynamic>?;
+        _applyWalletPayload(walletMap);
+
+        final pointsAwarded = (d['pointsAwarded'] as num?)?.toInt() ?? 0;
+        final rawPoints = (d['rawPoints'] as num?)?.toInt() ?? pointsAwarded;
+        final multiplier =
+            (d['multiplier'] as num?)?.toInt() ?? (membership.isPremium ? 2 : 1);
+        final capped = (d['capped'] as bool?) ?? false;
+        dailyEarnedPoints =
+            (d['dailyEarned'] as num?)?.toInt() ?? dailyEarnedPoints;
+        dailyCap = (d['dailyCap'] as num?)?.toInt() ?? dailyCap;
+        final remainingCap = (d['remainingDailyCap'] as num?)?.toInt() ??
+            (dailyCap - dailyEarnedPoints).clamp(0, dailyCap);
+        streakDays = (d['streakDays'] as num?)?.toInt() ?? streakDays;
+
+        await Future.wait([
+          loadWalletTransactions(notify: false),
+          loadLeaderboard(notify: false),
+        ]);
+
+        return WorkoutSubmissionResult(
+          syncedToBackend: true,
+          statusMessage: capped
+              ? 'Đã lưu phiên tập! Chạm trần $dailyCap FitPoints/ngày.'
+              : 'Đã lưu phiên tập và cộng +$pointsAwarded FitPoints vào ví.',
+          exerciseCode: payload.exerciseCode,
+          repCount: payload.repCount,
+          accuracyScore: payload.accuracyScore,
+          postureErrors: payload.postureErrors,
+          pointsAwarded: pointsAwarded,
+          rawPoints: rawPoints,
+          multiplier: multiplier,
+          capped: capped,
+          dailyEarned: dailyEarnedPoints,
+          dailyCap: dailyCap,
+          remainingDailyCap: remainingCap,
+          streakDays: streakDays,
+          walletBalance: fitPoints,
+          payloadByteSize: payload.payloadByteSize,
+        );
+      }
+
+      return WorkoutSubmissionResult(
+        syncedToBackend: false,
+        statusMessage:
+            apiRes.errorMessage ?? 'Không thể đồng bộ buổi tập lên máy chủ.',
+        exerciseCode: payload.exerciseCode,
+        repCount: payload.repCount,
+        accuracyScore: payload.accuracyScore,
+        postureErrors: payload.postureErrors,
+        pointsAwarded: 0,
+        rawPoints: 0,
+        multiplier: membership.isPremium ? 2 : 1,
+        capped: false,
+        dailyEarned: dailyEarnedPoints,
+        dailyCap: dailyCap,
+        remainingDailyCap: (dailyCap - dailyEarnedPoints).clamp(0, dailyCap),
+        streakDays: streakDays,
+        walletBalance: fitPoints,
+        payloadByteSize: payload.payloadByteSize,
+      );
+    } finally {
+      isSubmittingWorkout = false;
+      notifyListeners();
+    }
   }
 }

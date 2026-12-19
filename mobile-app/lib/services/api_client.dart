@@ -32,36 +32,37 @@ class FitGoApiClient {
     _accessToken = null;
   }
 
-  String _extractErrorMessage(int statusCode, String body) {
+  ({String? code, String message}) _extractErrorInfo(
+    int statusCode,
+    String body,
+  ) {
+    String? errorCode;
     try {
       final decoded = jsonDecode(body);
       if (decoded is Map<String, dynamic>) {
+        if (decoded['code'] is String) {
+          errorCode = decoded['code'] as String;
+        }
         final rawMsg = decoded['message'];
         if (rawMsg is String && rawMsg.trim().isNotEmpty) {
-          return rawMsg;
+          return (code: errorCode, message: rawMsg);
         }
         if (rawMsg is List && rawMsg.isNotEmpty) {
-          return rawMsg.first.toString();
+          return (code: errorCode, message: rawMsg.first.toString());
         }
       }
     } catch (_) {}
 
-    switch (statusCode) {
-      case 400:
-        return 'Dữ liệu gửi lên chưa hợp lệ.';
-      case 401:
-        return 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.';
-      case 403:
-        return 'Tài khoản không có quyền thực hiện thao tác này.';
-      case 404:
-        return 'Không tìm thấy dữ liệu yêu cầu.';
-      case 409:
-        return 'Dữ liệu đã tồn tại hoặc mã kích hoạt đã được sử dụng.';
-      case 429:
-        return 'Bạn thao tác quá nhanh, vui lòng đợi một phút rồi thử lại.';
-      default:
-        return 'Máy chủ phản hồi lỗi ($statusCode).';
-    }
+    final fallback = switch (statusCode) {
+      400 => 'Dữ liệu gửi lên chưa hợp lệ.',
+      401 => 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+      403 => 'Tài khoản không có quyền thực hiện thao tác này.',
+      404 => 'Không tìm thấy dữ liệu yêu cầu.',
+      409 => 'Dữ liệu đã tồn tại hoặc mã kích hoạt đã được sử dụng.',
+      429 => 'Bạn thao tác quá nhanh, vui lòng đợi một phút rồi thử lại.',
+      _ => 'Máy chủ phản hồi lỗi ($statusCode).',
+    };
+    return (code: errorCode, message: fallback);
   }
 
   Future<ApiActionResult<Map<String, dynamic>>> _sendJson(
@@ -69,7 +70,7 @@ class FitGoApiClient {
     String path, {
     Map<String, dynamic>? body,
     bool authenticated = true,
-    Duration timeout = const Duration(seconds: 5),
+    Duration timeout = const Duration(seconds: 6),
   }) async {
     final uri = Uri.parse('$baseUrl$path');
     final headers = <String, String>{
@@ -102,6 +103,9 @@ class FitGoApiClient {
               )
               .timeout(timeout);
           break;
+        case 'DELETE':
+          response = await http.delete(uri, headers: headers).timeout(timeout);
+          break;
         default:
           throw UnsupportedError('Unsupported HTTP method $method');
       }
@@ -117,17 +121,19 @@ class FitGoApiClient {
         );
       }
 
+      final errInfo = _extractErrorInfo(response.statusCode, response.body);
       return ApiActionResult(
         success: false,
         statusCode: response.statusCode,
-        errorMessage: _extractErrorMessage(response.statusCode, response.body),
+        errorCode: errInfo.code,
+        errorMessage: errInfo.message,
       );
     } catch (_) {
       return const ApiActionResult(
         success: false,
         statusCode: 0,
         errorMessage:
-            'Không thể kết nối tới FitGo Backend (:4000). Đang chạy ở chế độ dự phòng.',
+            'Không thể kết nối tới FitGo Backend (:4000). Vui lòng kiểm tra máy chủ.',
       );
     }
   }
@@ -146,9 +152,7 @@ class FitGoApiClient {
           redisStatus: (decoded['redisStatus'] as String?) ?? 'unknown',
         );
       }
-    } catch (_) {
-      // Graceful fallback when backend is offline
-    }
+    } catch (_) {}
     return const ApiHealthStatus(
       online: false,
       dbStatus: 'offline',
@@ -222,22 +226,38 @@ class FitGoApiClient {
 
   Future<ApiActionResult<Map<String, dynamic>>> updateProfile({
     String? fullName,
+    String? email,
     String? fitnessGoal,
     String? experienceLevel,
     int? sessionsPerWeek,
+    int? heightCm,
+    double? weightKg,
+    int? age,
+    String? gender,
     bool? medicalDisclaimerAccepted,
+    bool? privacyConsentAccepted,
   }) {
     return _sendJson(
       'PATCH',
       '/auth/profile',
       body: {
         'fullName': ?fullName,
+        'email': ?email,
         'fitnessGoal': ?fitnessGoal,
         'experienceLevel': ?experienceLevel,
         'sessionsPerWeek': ?sessionsPerWeek,
+        'heightCm': ?heightCm,
+        'weightKg': ?weightKg,
+        'age': ?age,
+        'gender': ?gender,
         'medicalDisclaimerAccepted': ?medicalDisclaimerAccepted,
+        'privacyConsentAccepted': ?privacyConsentAccepted,
       },
     );
+  }
+
+  Future<ApiActionResult<Map<String, dynamic>>> wipeMyData() {
+    return _sendJson('DELETE', '/auth/me/data');
   }
 
   Future<ApiActionResult<Map<String, dynamic>>> activateGymCode(String code) {
@@ -250,6 +270,30 @@ class FitGoApiClient {
 
   Future<ApiActionResult<Map<String, dynamic>>> fetchSubscriptionPlans() {
     return _sendJson('GET', '/subscriptions/plans', authenticated: false);
+  }
+
+  Future<ApiActionResult<Map<String, dynamic>>> fetchPlanComparison() {
+    return _sendJson('GET', '/subscriptions/comparison', authenticated: false);
+  }
+
+  Future<ApiActionResult<Map<String, dynamic>>> bankSubscribe({
+    required String bankName,
+    required String accountNumber,
+    required bool autoRenewConsent,
+  }) {
+    return _sendJson(
+      'POST',
+      '/subscriptions/bank-subscribe',
+      body: {
+        'bankName': bankName,
+        'accountNumber': accountNumber,
+        'autoRenewConsent': autoRenewConsent,
+      },
+    );
+  }
+
+  Future<ApiActionResult<Map<String, dynamic>>> cancelAutoRenew() {
+    return _sendJson('POST', '/subscriptions/cancel-auto-renew');
   }
 
   Future<ApiActionResult<Map<String, dynamic>>> checkoutB2cMock({
@@ -266,12 +310,59 @@ class FitGoApiClient {
     );
   }
 
+  // Nutrition APIs (Premium-Gated)
+  Future<ApiActionResult<Map<String, dynamic>>> fetchNutritionFoods() {
+    return _sendJson('GET', '/nutrition/foods');
+  }
+
+  Future<ApiActionResult<Map<String, dynamic>>> fetchNutritionToday() {
+    return _sendJson('GET', '/nutrition/today');
+  }
+
+  Future<ApiActionResult<Map<String, dynamic>>> logNutritionMeal({
+    required String foodItemId,
+    required int grams,
+  }) {
+    return _sendJson(
+      'POST',
+      '/nutrition/meals',
+      body: {
+        'foodItemId': foodItemId,
+        'grams': grams,
+      },
+    );
+  }
+
+  Future<ApiActionResult<Map<String, dynamic>>> deleteNutritionMeal(
+    String mealId,
+  ) {
+    return _sendJson(
+      'DELETE',
+      '/nutrition/meals/${Uri.encodeComponent(mealId)}',
+    );
+  }
+
+  // Workouts APIs
   Future<ApiActionResult<Map<String, dynamic>>> fetchExercises() {
     return _sendJson('GET', '/workouts/exercises', authenticated: false);
   }
 
   Future<ApiActionResult<Map<String, dynamic>>> fetchTodayPlan() {
     return _sendJson('GET', '/workouts/today-plan');
+  }
+
+  Future<ApiActionResult<Map<String, dynamic>>> startWorkoutSession({
+    required String exerciseCode,
+    String? title,
+  }) {
+    return _sendJson(
+      'POST',
+      '/workouts/sessions/start',
+      body: {
+        'exerciseCode': exerciseCode,
+        'title': ?title,
+      },
+    );
   }
 
   Future<ApiActionResult<Map<String, dynamic>>> fetchWorkoutHistory() {
@@ -316,13 +407,19 @@ class FitGoApiClient {
   Future<ApiActionResult<Map<String, dynamic>>> previewVoucher(
     String voucherId,
   ) {
-    return _sendJson('POST', '/vouchers/${Uri.encodeComponent(voucherId)}/preview');
+    return _sendJson(
+      'POST',
+      '/vouchers/${Uri.encodeComponent(voucherId)}/preview',
+    );
   }
 
   Future<ApiActionResult<Map<String, dynamic>>> redeemVoucher(
     String voucherId,
   ) {
-    return _sendJson('POST', '/vouchers/${Uri.encodeComponent(voucherId)}/redeem');
+    return _sendJson(
+      'POST',
+      '/vouchers/${Uri.encodeComponent(voucherId)}/redeem',
+    );
   }
 
   Future<ApiActionResult<Map<String, dynamic>>> fetchMyVouchers() {

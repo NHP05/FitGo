@@ -4,6 +4,66 @@ enum MembershipTier {
   b2cPersonal,
 }
 
+enum GenderOption {
+  male,
+  female;
+
+  String get apiValue => this == GenderOption.male ? 'MALE' : 'FEMALE';
+  String get label => this == GenderOption.male ? 'Nam' : 'Nữ';
+
+  static GenderOption fromApi(String? raw) {
+    if (raw?.toUpperCase() == 'FEMALE') return GenderOption.female;
+    return GenderOption.male;
+  }
+}
+
+enum ExerciseGroupCode {
+  leg,
+  chest,
+  shoulder,
+  core;
+
+  String get apiValue {
+    switch (this) {
+      case ExerciseGroupCode.leg:
+        return 'LEG';
+      case ExerciseGroupCode.chest:
+        return 'CHEST';
+      case ExerciseGroupCode.shoulder:
+        return 'SHOULDER';
+      case ExerciseGroupCode.core:
+        return 'CORE';
+    }
+  }
+
+  String get label {
+    switch (this) {
+      case ExerciseGroupCode.leg:
+        return 'Tập chân';
+      case ExerciseGroupCode.chest:
+        return 'Tập ngực';
+      case ExerciseGroupCode.shoulder:
+        return 'Tập vai';
+      case ExerciseGroupCode.core:
+        return 'Tập bụng';
+    }
+  }
+
+  static ExerciseGroupCode fromApi(String? raw) {
+    switch (raw?.toUpperCase()) {
+      case 'CHEST':
+        return ExerciseGroupCode.chest;
+      case 'SHOULDER':
+        return ExerciseGroupCode.shoulder;
+      case 'CORE':
+        return ExerciseGroupCode.core;
+      case 'LEG':
+      default:
+        return ExerciseGroupCode.leg;
+    }
+  }
+}
+
 enum AiPoseMode {
   camera,
   video,
@@ -52,17 +112,69 @@ extension VoucherCategoryLabel on VoucherCategory {
   }
 }
 
+class MifflinStJeorMetrics {
+  const MifflinStJeorMetrics({
+    required this.bmi,
+    required this.bmr,
+    required this.tdee,
+    required this.targetKcal,
+    required this.targetProteinG,
+  });
+
+  final double bmi;
+  final int bmr;
+  final int tdee;
+  final int targetKcal;
+  final int targetProteinG;
+}
+
+MifflinStJeorMetrics calculateMifflinStJeorDart({
+  required int heightCm,
+  required double weightKg,
+  required int age,
+  required GenderOption gender,
+  required String fitnessGoal,
+}) {
+  final bmr =
+      10 * weightKg + 6.25 * heightCm - 5 * age + (gender == GenderOption.male ? 5 : -161);
+  final tdee = (bmr * 1.4).round();
+  final int delta;
+  if (fitnessGoal == 'Giảm mỡ') {
+    delta = -400;
+  } else if (fitnessGoal == 'Tăng cơ') {
+    delta = 300;
+  } else if (fitnessGoal == 'Giữ dáng') {
+    delta = 0;
+  } else {
+    delta = 150;
+  }
+  final targetKcal = (tdee + delta).clamp(800, 10000);
+  final heightM = heightCm / 100.0;
+  final bmi = double.parse((weightKg / (heightM * heightM)).toStringAsFixed(1));
+  final targetProteinG = (weightKg * 1.8).round();
+
+  return MifflinStJeorMetrics(
+    bmi: bmi,
+    bmr: bmr.round(),
+    tdee: tdee,
+    targetKcal: targetKcal,
+    targetProteinG: targetProteinG,
+  );
+}
+
 class ApiActionResult<T> {
   const ApiActionResult({
     required this.success,
     this.data,
     this.statusCode = 0,
+    this.errorCode,
     this.errorMessage,
   });
 
   final bool success;
   final T? data;
   final int statusCode;
+  final String? errorCode;
   final String? errorMessage;
 }
 
@@ -74,7 +186,23 @@ class UserProfile {
     required this.experienceLevel,
     required this.sessionsPerWeek,
     required this.profileCompleted,
-    this.medicalDisclaimerAccepted = true,
+    this.heightCm,
+    this.weightKg,
+    this.age,
+    this.gender,
+    this.bmi,
+    this.targetKcal,
+    this.targetProteinG,
+    this.aiTurnsRemaining = 10,
+    this.linkedBankName,
+    this.linkedBankLast4,
+    this.linkedBankDisplay,
+    this.autoRenew = false,
+    this.daysRemaining,
+    this.isExpiringSoon = false,
+    this.membershipExpiresAtIso,
+    this.medicalDisclaimerAccepted = false,
+    this.privacyConsentAccepted = false,
     this.homeGymName,
   });
 
@@ -84,8 +212,30 @@ class UserProfile {
   final String experienceLevel;
   final int sessionsPerWeek;
   final bool profileCompleted;
+  final int? heightCm;
+  final double? weightKg;
+  final int? age;
+  final GenderOption? gender;
+  final double? bmi;
+  final int? targetKcal;
+  final int? targetProteinG;
+  final int aiTurnsRemaining;
+  final String? linkedBankName;
+  final String? linkedBankLast4;
+  final String? linkedBankDisplay;
+  final bool autoRenew;
+  final int? daysRemaining;
+  final bool isExpiringSoon;
+  final String? membershipExpiresAtIso;
   final bool medicalDisclaimerAccepted;
+  final bool privacyConsentAccepted;
   final String? homeGymName;
+
+  bool get hasBodyProfile =>
+      heightCm != null &&
+      weightKg != null &&
+      age != null &&
+      targetKcal != null;
 
   UserProfile copyWith({
     String? email,
@@ -94,7 +244,23 @@ class UserProfile {
     String? experienceLevel,
     int? sessionsPerWeek,
     bool? profileCompleted,
+    int? heightCm,
+    double? weightKg,
+    int? age,
+    GenderOption? gender,
+    double? bmi,
+    int? targetKcal,
+    int? targetProteinG,
+    int? aiTurnsRemaining,
+    String? linkedBankName,
+    String? linkedBankLast4,
+    String? linkedBankDisplay,
+    bool? autoRenew,
+    int? daysRemaining,
+    bool? isExpiringSoon,
+    String? membershipExpiresAtIso,
     bool? medicalDisclaimerAccepted,
+    bool? privacyConsentAccepted,
     String? homeGymName,
   }) {
     return UserProfile(
@@ -104,8 +270,26 @@ class UserProfile {
       experienceLevel: experienceLevel ?? this.experienceLevel,
       sessionsPerWeek: sessionsPerWeek ?? this.sessionsPerWeek,
       profileCompleted: profileCompleted ?? this.profileCompleted,
+      heightCm: heightCm ?? this.heightCm,
+      weightKg: weightKg ?? this.weightKg,
+      age: age ?? this.age,
+      gender: gender ?? this.gender,
+      bmi: bmi ?? this.bmi,
+      targetKcal: targetKcal ?? this.targetKcal,
+      targetProteinG: targetProteinG ?? this.targetProteinG,
+      aiTurnsRemaining: aiTurnsRemaining ?? this.aiTurnsRemaining,
+      linkedBankName: linkedBankName ?? this.linkedBankName,
+      linkedBankLast4: linkedBankLast4 ?? this.linkedBankLast4,
+      linkedBankDisplay: linkedBankDisplay ?? this.linkedBankDisplay,
+      autoRenew: autoRenew ?? this.autoRenew,
+      daysRemaining: daysRemaining ?? this.daysRemaining,
+      isExpiringSoon: isExpiringSoon ?? this.isExpiringSoon,
+      membershipExpiresAtIso:
+          membershipExpiresAtIso ?? this.membershipExpiresAtIso,
       medicalDisclaimerAccepted:
           medicalDisclaimerAccepted ?? this.medicalDisclaimerAccepted,
+      privacyConsentAccepted:
+          privacyConsentAccepted ?? this.privacyConsentAccepted,
       homeGymName: homeGymName ?? this.homeGymName,
     );
   }
@@ -133,6 +317,22 @@ class MembershipStatus {
   final String? expiresAtLabel;
 
   bool get isPremium => tier != MembershipTier.freemium;
+}
+
+class PlanComparisonRowModel {
+  const PlanComparisonRowModel({
+    required this.feature,
+    required this.freeValue,
+    required this.premiumValue,
+    required this.freeIncluded,
+    required this.premiumIncluded,
+  });
+
+  final String feature;
+  final String freeValue;
+  final String premiumValue;
+  final bool freeIncluded;
+  final bool premiumIncluded;
 }
 
 class B2cPlanOption {
@@ -183,6 +383,10 @@ class ExerciseItem {
     required this.exerciseCode,
     required this.orderLabel,
     required this.name,
+    this.groupCode = ExerciseGroupCode.leg,
+    this.groupName = 'Tập chân',
+    this.videoUrl,
+    this.isTodayFeatured = false,
     required this.targetMuscles,
     required this.prescription,
     required this.targetReps,
@@ -196,6 +400,10 @@ class ExerciseItem {
   final String exerciseCode;
   final String orderLabel;
   final String name;
+  final ExerciseGroupCode groupCode;
+  final String groupName;
+  final String? videoUrl;
+  final bool isTodayFeatured;
   final String targetMuscles;
   final String prescription;
   final int targetReps;
@@ -213,6 +421,93 @@ class ExerciseItem {
 
   @override
   int get hashCode => exerciseCode.hashCode;
+}
+
+class FoodItemModel {
+  const FoodItemModel({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.kcalPer100g,
+    required this.proteinPer100g,
+    required this.carbsPer100g,
+    required this.fatPer100g,
+  });
+
+  final String id;
+  final String code;
+  final String name;
+  final int kcalPer100g;
+  final double proteinPer100g;
+  final double carbsPer100g;
+  final double fatPer100g;
+}
+
+class MealLogItem {
+  const MealLogItem({
+    required this.id,
+    required this.foodItemId,
+    required this.foodNameSnapshot,
+    required this.grams,
+    required this.kcal,
+    required this.proteinG,
+    required this.loggedDateKey,
+    required this.loggedAtLabel,
+  });
+
+  final String id;
+  final String foodItemId;
+  final String foodNameSnapshot;
+  final int grams;
+  final int kcal;
+  final double proteinG;
+  final String loggedDateKey;
+  final String loggedAtLabel;
+}
+
+class NutritionTodaySummary {
+  const NutritionTodaySummary({
+    required this.dateKey,
+    required this.meals,
+    required this.totalKcal,
+    required this.totalProteinG,
+    required this.isOverTarget,
+    required this.overByKcal,
+    this.targetKcal,
+    this.targetProteinG,
+    this.bmi,
+  });
+
+  final String dateKey;
+  final List<MealLogItem> meals;
+  final int totalKcal;
+  final double totalProteinG;
+  final bool isOverTarget;
+  final int overByKcal;
+  final int? targetKcal;
+  final int? targetProteinG;
+  final double? bmi;
+
+  static const NutritionTodaySummary empty = NutritionTodaySummary(
+    dateKey: '',
+    meals: [],
+    totalKcal: 0,
+    totalProteinG: 0,
+    isOverTarget: false,
+    overByKcal: 0,
+  );
+}
+
+class StartSessionResult {
+  const StartSessionResult({
+    required this.sessionId,
+    required this.isUnlimited,
+    required this.aiTurnsRemaining,
+  });
+
+  final String sessionId;
+  final bool isUnlimited;
+  final int aiTurnsRemaining;
 }
 
 class AiFeedback {

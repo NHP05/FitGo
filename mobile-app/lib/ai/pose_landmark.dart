@@ -1,32 +1,75 @@
 enum PoseExerciseCode {
   squat,
+  lunge,
+  gluteBridge,
   pushup,
+  inclinePushup,
+  widePushup,
+  pikePushup,
+  shoulderTap,
+  armCircles,
   plank,
-  lunge;
+  crunch,
+  legRaise;
 
   String get apiCode {
     switch (this) {
       case PoseExerciseCode.squat:
         return 'SQUAT';
-      case PoseExerciseCode.pushup:
-        return 'PUSHUP';
-      case PoseExerciseCode.plank:
-        return 'PLANK';
       case PoseExerciseCode.lunge:
         return 'LUNGE';
+      case PoseExerciseCode.gluteBridge:
+        return 'GLUTE_BRIDGE';
+      case PoseExerciseCode.pushup:
+        return 'PUSHUP';
+      case PoseExerciseCode.inclinePushup:
+        return 'INCLINE_PUSHUP';
+      case PoseExerciseCode.widePushup:
+        return 'WIDE_PUSHUP';
+      case PoseExerciseCode.pikePushup:
+        return 'PIKE_PUSHUP';
+      case PoseExerciseCode.shoulderTap:
+        return 'SHOULDER_TAP';
+      case PoseExerciseCode.armCircles:
+        return 'ARM_CIRCLES';
+      case PoseExerciseCode.plank:
+        return 'PLANK';
+      case PoseExerciseCode.crunch:
+        return 'CRUNCH';
+      case PoseExerciseCode.legRaise:
+        return 'LEG_RAISE';
     }
   }
+
+  bool get isHoldExercise =>
+      this == PoseExerciseCode.plank || this == PoseExerciseCode.armCircles;
 
   static PoseExerciseCode fromApiCode(String code) {
     switch (code.trim().toUpperCase()) {
       case 'SQUAT':
         return PoseExerciseCode.squat;
-      case 'PUSHUP':
-        return PoseExerciseCode.pushup;
-      case 'PLANK':
-        return PoseExerciseCode.plank;
       case 'LUNGE':
         return PoseExerciseCode.lunge;
+      case 'GLUTE_BRIDGE':
+        return PoseExerciseCode.gluteBridge;
+      case 'PUSHUP':
+        return PoseExerciseCode.pushup;
+      case 'INCLINE_PUSHUP':
+        return PoseExerciseCode.inclinePushup;
+      case 'WIDE_PUSHUP':
+        return PoseExerciseCode.widePushup;
+      case 'PIKE_PUSHUP':
+        return PoseExerciseCode.pikePushup;
+      case 'SHOULDER_TAP':
+        return PoseExerciseCode.shoulderTap;
+      case 'ARM_CIRCLES':
+        return PoseExerciseCode.armCircles;
+      case 'PLANK':
+        return PoseExerciseCode.plank;
+      case 'CRUNCH':
+        return PoseExerciseCode.crunch;
+      case 'LEG_RAISE':
+        return PoseExerciseCode.legRaise;
       default:
         return PoseExerciseCode.squat;
     }

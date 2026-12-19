@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -9,6 +11,7 @@ import {
   MembershipCodeStatus,
   UserRole,
   VoucherCategory,
+  VoucherRedemptionStatus,
 } from '@prisma/client';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -240,6 +243,78 @@ export class PortalService {
       gymName: gym.name,
       total: redemptions.length,
       redemptions,
+    };
+  }
+
+  async markRedemptionUsed(
+    userId: string,
+    role: UserRole,
+    redemptionCode: string,
+  ) {
+    const gym = await this.resolvePartnerGym(userId, role);
+    const normalizedCode = redemptionCode.trim().toUpperCase();
+
+    const existing = await this.prisma.voucherRedemption.findUnique({
+      where: { redemptionCode: normalizedCode },
+    });
+    if (!existing) {
+      throw new NotFoundException(
+        `Không tìm thấy mã E-Voucher "${normalizedCode}"`,
+      );
+    }
+
+    if (
+      role !== UserRole.ADMIN &&
+      existing.gymPartnerId &&
+      existing.gymPartnerId !== gym.id
+    ) {
+      throw new ForbiddenException(
+        'Mã E-Voucher này không thuộc phạm vi phòng gym của bạn',
+      );
+    }
+
+    if (existing.status === VoucherRedemptionStatus.USED) {
+      throw new ConflictException(
+        `Mã E-Voucher "${normalizedCode}" đã được xác nhận sử dụng trước đó`,
+      );
+    }
+
+    if (existing.status === VoucherRedemptionStatus.EXPIRED) {
+      throw new BadRequestException(
+        `Mã E-Voucher "${normalizedCode}" đã hết hạn sử dụng`,
+      );
+    }
+
+    const updated = await this.prisma.voucherRedemption.update({
+      where: { id: existing.id },
+      data: {
+        status: VoucherRedemptionStatus.USED,
+        usedAt: new Date(),
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+          },
+        },
+        voucher: {
+          select: {
+            id: true,
+            code: true,
+            category: true,
+            partnerName: true,
+            title: true,
+            discountLabel: true,
+          },
+        },
+      },
+    });
+
+    return {
+      redemption: updated,
+      message: `Đã xác nhận sử dụng E-Voucher ${updated.redemptionCode}`,
     };
   }
 }

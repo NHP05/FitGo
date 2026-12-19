@@ -1,16 +1,18 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
+import '../models/fitgo_models.dart';
 import '../services/fitgo_state_store.dart';
 import '../theme/fitgo_theme.dart';
 import '../utils/url_opener.dart';
 import '../widgets/auth_modal.dart';
 import '../widgets/fitgo_logo_mark.dart';
 import '../widgets/wireframe_primitives.dart';
-import 'activation_screen.dart';
+import 'account_screen.dart';
 import 'ai_pose_screen.dart';
-import 'nutrition_social_screen.dart';
+import 'home_screen.dart';
+import 'nutrition_screen.dart';
 import 'reward_hub_screen.dart';
-import 'workout_plan_screen.dart';
+import 'upgrade_screen.dart';
 
 const String _webPortalDemoUrl = 'http://localhost:3000';
 
@@ -24,11 +26,39 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int _currentIndex = 0;
+  int _currentIndex = 0; // 0: Home, 1: AI Pose, 2: Dinh dưỡng, 3: Đổi quà, 4: Tài khoản
+  bool _showingUpgrade = false;
 
   void _switchTab(int index) {
     setState(() {
+      _showingUpgrade = false;
       _currentIndex = index;
+    });
+    if (index == 2 && widget.store.isPremium) {
+      widget.store.loadNutritionData();
+    } else if (index == 3) {
+      widget.store.loadVouchers();
+      widget.store.loadMyVouchers();
+    }
+  }
+
+  void _openExerciseInAiPose(ExerciseItem exercise) {
+    widget.store.selectExercise(exercise);
+    setState(() {
+      _showingUpgrade = false;
+      _currentIndex = 1;
+    });
+  }
+
+  void _openUpgradeScreen() {
+    setState(() {
+      _showingUpgrade = true;
+    });
+  }
+
+  void _closeUpgradeScreen() {
+    setState(() {
+      _showingUpgrade = false;
     });
   }
 
@@ -41,34 +71,27 @@ class _MainShellState extends State<MainShell> {
       ..showSnackBar(
         wf.snackBar(
           isWf
-              ? 'Đã bật Low-Fi Wireframe — Hiển thị khung xương bố cục phục vụ đối chiếu thiết kế Chương 3.'
-              : 'Đã bật High-Fi UI — Hiển thị đầy đủ màu sắc Design System & nhận diện FitGo.',
+              ? 'Đã bật Low-Fi Wireframe — Hiển thị khung xương bố cục.'
+              : 'Đã bật High-Fi UI — Hiển thị đầy đủ màu sắc Design System FitGo.',
           highFiBg: isWf ? FitGoColors.navyFit : FitGoColors.emeraldFit,
         ),
       );
   }
 
-  Future<void> _handleResetDemo() async {
+  Future<void> _handleResetDemoQaOnly() async {
     final res = await widget.store.resetDemoRemote();
     if (!mounted) return;
     _switchTab(0);
     final wf = WireframeStyle(widget.store.isWireframeMode);
-    if (res.success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        wf.snackBar(
-          'Đã đặt lại dữ liệu Demo trên PostgreSQL (1.250 FitPoints, FITGOGYM26 sẵn sàng).',
-          highFiBg: FitGoColors.emeraldFit,
-        ),
-      );
-    } else {
-      widget.store.resetDemo();
-      ScaffoldMessenger.of(context).showSnackBar(
-        wf.snackBar(
-          res.errorMessage ?? 'Đã khôi phục dữ liệu cục bộ (Chế độ Dự phòng).',
-          highFiBg: FitGoColors.orangeFit,
-        ),
-      );
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      wf.snackBar(
+        res.success
+            ? 'Đã khôi phục dữ liệu QA trên PostgreSQL.'
+            : (res.errorMessage ?? 'Không thể đặt lại dữ liệu QA.'),
+        highFiBg:
+            res.success ? FitGoColors.emeraldFit : FitGoColors.orangeFit,
+      ),
+    );
   }
 
   @override
@@ -76,78 +99,113 @@ class _MainShellState extends State<MainShell> {
     return ListenableBuilder(
       listenable: widget.store,
       builder: (context, _) {
-        final isWf = widget.store.isWireframeMode;
+        final store = widget.store;
+        final isWf = store.isWireframeMode;
+        final isAiUnlockedTab = _currentIndex == 1 &&
+            !_showingUpgrade &&
+            (store.isPremium || store.aiTurnsRemaining > 0);
+        final isDarkAiTab = isAiUnlockedTab && !isWf;
+        final hideBottomNav = isAiUnlockedTab || _showingUpgrade;
+        final needsPrivacyConsent =
+            store.isAuthenticated && !store.profile.privacyConsentAccepted;
+
         final screens = [
-          ActivationScreen(
-            store: widget.store,
-            onNavigateTab: _switchTab,
-          ),
-          WorkoutPlanScreen(
-            store: widget.store,
-            onStartAiPose: () => _switchTab(2),
-            onOpenRewards: () => _switchTab(4),
+          HomeScreen(
+            store: store,
+            onStartExercise: _openExerciseInAiPose,
+            onOpenUpgrade: _openUpgradeScreen,
+            onOpenNutrition: () => _switchTab(2),
+            onOpenRewards: () => _switchTab(3),
           ),
           AiPoseScreen(
-            store: widget.store,
-            isActive: _currentIndex == 2,
+            store: store,
+            isActive: _currentIndex == 1 && !_showingUpgrade,
+            onClose: () => _switchTab(0),
+            onOpenUpgrade: _openUpgradeScreen,
           ),
-          NutritionSocialScreen(store: widget.store),
-          RewardHubScreen(store: widget.store),
+          NutritionScreen(
+            store: store,
+            onOpenUpgrade: _openUpgradeScreen,
+          ),
+          RewardHubScreen(store: store),
+          AccountScreen(
+            store: store,
+            onOpenUpgrade: _openUpgradeScreen,
+          ),
         ];
 
         final viewportWidth = MediaQuery.sizeOf(context).width;
         final isWideDesktop = viewportWidth >= 640;
-        final isDarkAiTab = _currentIndex == 2 && !isWf;
 
-        final appScaffold = Scaffold(
-          backgroundColor:
-              isDarkAiTab ? FitGoColors.navyFit : FitGoColors.slateBg,
-          body: SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                if (isWideDesktop)
-                  _PhoneStatusBar(
-                    isDark: isDarkAiTab,
-                    isWireframe: isWf,
-                  )
-                else
-                  _CompactMobileFidelityBar(
-                    isWireframe: isWf,
-                    onToggleWireframe: _handleToggleWireframe,
-                  ),
-                if (!widget.store.apiHealth.online && _currentIndex != 2)
-                  _OfflineBanner(store: widget.store, isWireframe: isWf),
-                Expanded(
-                  child: IndexedStack(
-                    index: _currentIndex,
-                    children: screens,
-                  ),
+        final appScaffold = Stack(
+          children: [
+            Scaffold(
+              backgroundColor:
+                  isDarkAiTab ? FitGoColors.navyFit : FitGoColors.slateBg,
+              body: SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    if (isWideDesktop)
+                      _PhoneStatusBar(
+                        isDark: isDarkAiTab,
+                        isWireframe: isWf,
+                      )
+                    else
+                      _CompactMobileTopBar(
+                        isWireframe: isWf,
+                        onToggleWireframe: _handleToggleWireframe,
+                      ),
+                    if (!store.apiHealth.online && !isAiUnlockedTab)
+                      _OfflineBanner(store: store, isWireframe: isWf),
+                    Expanded(
+                      child: _showingUpgrade
+                          ? UpgradeScreen(
+                              store: store,
+                              onBack: _closeUpgradeScreen,
+                            )
+                          : IndexedStack(
+                              index: _currentIndex,
+                              children: screens,
+                            ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
+              bottomNavigationBar: hideBottomNav
+                  ? null
+                  : _FitGoBottomNav(
+                      currentIndex: _currentIndex,
+                      isWireframe: isWf,
+                      onTap: _switchTab,
+                    ),
             ),
-          ),
-          bottomNavigationBar: _FitGoBottomNav(
-            currentIndex: _currentIndex,
-            isWireframe: isWf,
-            onTap: _switchTab,
-          ),
+
+            // First-run Privacy & Medical Consent Overlay Modal
+            if (needsPrivacyConsent)
+              _PrivacyConsentOverlay(
+                isWireframe: isWf,
+                onAccept: () async {
+                  await store.acceptPrivacyConsentRemote();
+                },
+              ),
+          ],
         );
 
         if (!isWideDesktop) {
           return appScaffold;
         }
 
-        // Responsive Desktop Presentation Shell (390px wide, height adapts cleanly to 768p/1080p)
+        // Responsive Desktop Presentation Shell (390px wide, adapts cleanly to laptop heights)
         return Scaffold(
           backgroundColor: WireframeColors.canvas,
           body: SafeArea(
             child: Column(
               children: [
-                _DesktopDemoTopBar(
-                  store: widget.store,
+                _DesktopTopBar(
+                  store: store,
                   onToggleWireframe: _handleToggleWireframe,
-                  onResetDemo: _handleResetDemo,
+                  onResetQa: store.isQaMode ? _handleResetDemoQaOnly : null,
                 ),
                 Expanded(
                   child: LayoutBuilder(
@@ -194,8 +252,142 @@ class _MainShellState extends State<MainShell> {
   }
 }
 
-class _CompactMobileFidelityBar extends StatelessWidget {
-  const _CompactMobileFidelityBar({
+class _PrivacyConsentOverlay extends StatelessWidget {
+  const _PrivacyConsentOverlay({
+    required this.isWireframe,
+    required this.onAccept,
+  });
+
+  final bool isWireframe;
+  final Future<void> Function() onAccept;
+
+  @override
+  Widget build(BuildContext context) {
+    final wf = WireframeStyle(isWireframe);
+    return Positioned.fill(
+      child: Container(
+        color: const Color(0xCC0F172A),
+        padding: const EdgeInsets.all(20),
+        alignment: Alignment.center,
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: isWireframe
+                    ? WireframeColors.dashedBorder
+                    : FitGoColors.slateBorder,
+                width: isWireframe ? 1.5 : 1,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: wf.softSurface(FitGoColors.emeraldSoft),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Icon(
+                        Icons.shield_outlined,
+                        color: wf.ink(FitGoColors.emeraldDark),
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Quyền riêng tư & Miễn trừ Y khoa',
+                        style: TextStyle(
+                          fontFamily: wf.headingFont,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: wf.ink(FitGoColors.navyFit),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const _ConsentBullet(
+                  text:
+                      'Cam kết bảo mật dữ liệu cá nhân: hồ sơ cơ thể, lịch sử tập và thông tin thanh toán không chia sẻ cho bên thứ ba.',
+                ),
+                const SizedBox(height: 6),
+                const _ConsentBullet(
+                  text:
+                      'Edge AI 100% trên thiết bị: hình ảnh camera được xử lý cục bộ bởi MediaPipe Pose, tuyệt đối không tải video lên máy chủ.',
+                ),
+                const SizedBox(height: 6),
+                const _ConsentBullet(
+                  text:
+                      'Miễn trừ y khoa: FitGo AI là trợ lý hỗ trợ kỹ thuật tập luyện, không thay thế bác sĩ hoặc huấn luyện viên chuyên môn.',
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  height: 42,
+                  child: ElevatedButton(
+                    onPressed: onAccept,
+                    style: wf.primaryButtonStyle(
+                      highFiBg: FitGoColors.emeraldFit,
+                    ),
+                    child: const Text('Tôi đã hiểu, tiếp tục'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ConsentBullet extends StatelessWidget {
+  const _ConsentBullet({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 3),
+          child: Icon(
+            Icons.check_circle_outline_rounded,
+            size: 14,
+            color: FitGoColors.emeraldDark,
+          ),
+        ),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+              fontSize: 11.5,
+              height: 1.4,
+              color: FitGoColors.slateText,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CompactMobileTopBar extends StatelessWidget {
+  const _CompactMobileTopBar({
     required this.isWireframe,
     required this.onToggleWireframe,
   });
@@ -221,55 +413,47 @@ class _CompactMobileFidelityBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            'FitGo Preview',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: isWireframe ? WireframeColors.ink : Colors.white,
-            ),
+          Row(
+            children: [
+              FitGoLogoMark(size: 26, wireframe: isWireframe),
+              const SizedBox(width: 7),
+              FitGoBrandWordmark(fontSize: 14, wireframe: isWireframe),
+            ],
           ),
-          Semantics(
-            button: true,
-            toggled: isWireframe,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: onToggleWireframe,
-              child: WireframeDashedBox(
-                enabled: isWireframe,
-                borderRadius: 10,
-                backgroundColor: Colors.white,
-                strokeWidth: 1.4,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                highFiDecoration: BoxDecoration(
-                  color: const Color(0xFF1E293B),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF475569)),
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: onToggleWireframe,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: isWireframe ? Colors.white : const Color(0xFF1E293B),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: isWireframe
+                      ? WireframeColors.dashedBorder
+                      : const Color(0xFF475569),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.layers_outlined,
-                      size: 14,
-                      color: isWireframe
-                          ? WireframeColors.ink
-                          : FitGoColors.orangeFit,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.layers_outlined,
+                    size: 13,
+                    color: isWireframe
+                        ? WireframeColors.ink
+                        : FitGoColors.orangeFit,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    isWireframe ? 'Low-Fi' : 'High-Fi',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: isWireframe ? WireframeColors.ink : Colors.white,
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      isWireframe
-                          ? 'Chế độ: Low-Fi Wireframe'
-                          : 'Chế độ: High-Fi UI',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: isWireframe ? WireframeColors.ink : Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -290,26 +474,19 @@ class _OfflineBanner extends StatelessWidget {
     final wf = WireframeStyle(isWireframe);
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: wf.softSurface(FitGoColors.orangeSoft),
-        border: isWireframe
-            ? const Border(
-                bottom: BorderSide(color: WireframeColors.dashedBorder),
-              )
-            : null,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      color: wf.softSurface(FitGoColors.orangeSoft),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Row(
         children: [
           Icon(
             Icons.cloud_off_outlined,
-            size: 16,
+            size: 15,
             color: wf.accent(FitGoColors.orangeFit),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Backend Offline — Chế độ Dự phòng',
+              'Không kết nối được Backend (:4000)',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
@@ -321,10 +498,10 @@ class _OfflineBanner extends StatelessWidget {
             onPressed: () => store.refreshHealth(),
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: const Size(0, 26),
+              minimumSize: const Size(0, 24),
             ),
             child: Text(
-              'Thử kết nối lại',
+              'Thử lại',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
@@ -338,16 +515,16 @@ class _OfflineBanner extends StatelessWidget {
   }
 }
 
-class _DesktopDemoTopBar extends StatelessWidget {
-  const _DesktopDemoTopBar({
+class _DesktopTopBar extends StatelessWidget {
+  const _DesktopTopBar({
     required this.store,
     required this.onToggleWireframe,
-    required this.onResetDemo,
+    this.onResetQa,
   });
 
   final FitGoStateStore store;
   final VoidCallback onToggleWireframe;
-  final VoidCallback onResetDemo;
+  final VoidCallback? onResetQa;
 
   @override
   Widget build(BuildContext context) {
@@ -368,15 +545,6 @@ class _DesktopDemoTopBar extends StatelessWidget {
             width: isWf ? 2 : 1,
           ),
         ),
-        boxShadow: isWf
-            ? null
-            : const [
-                BoxShadow(
-                  color: Color(0x22000000),
-                  blurRadius: 10,
-                  offset: Offset(0, 2),
-                ),
-              ],
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Center(
@@ -388,7 +556,7 @@ class _DesktopDemoTopBar extends StatelessWidget {
             spacing: 10,
             runSpacing: 8,
             children: [
-              // Left Brand Block aligned with Web Portal
+              // Brand Block (FitGo vector mark, zero white box)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -422,7 +590,7 @@ class _DesktopDemoTopBar extends StatelessWidget {
                               ),
                             ),
                             child: Text(
-                              'Mobile App (Hội viên)',
+                              'Mobile App',
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
@@ -449,19 +617,15 @@ class _DesktopDemoTopBar extends StatelessWidget {
                 ],
               ),
 
-              // Right Action Pills (uniform 36px height)
+              // Clean Production Action Bar (no Demo Free / Demo Premium buttons)
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  // Fidelity Toggle (High-Fi <-> Low-Fi Wireframe)
                   Semantics(
                     button: true,
                     toggled: isWf,
-                    label: isWf
-                        ? 'Chế độ: Low-Fi Wireframe'
-                        : 'Chế độ: High-Fi UI',
                     child: InkWell(
                       borderRadius: BorderRadius.circular(12),
                       onTap: onToggleWireframe,
@@ -507,47 +671,6 @@ class _DesktopDemoTopBar extends StatelessWidget {
                     ),
                   ),
 
-                  // FitPoints Flame Pill
-                  WireframeDashedBox(
-                    enabled: isWf,
-                    borderRadius: 12,
-                    backgroundColor: Colors.white,
-                    strokeWidth: 1.4,
-                    highFiDecoration: BoxDecoration(
-                      color: const Color(0xFF1E293B),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF334155)),
-                    ),
-                    child: Container(
-                      height: 36,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.local_fire_department_rounded,
-                            size: 15,
-                            color: isWf
-                                ? WireframeColors.ink
-                                : FitGoColors.orangeFit,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${formatPoints(store.fitPoints)} FitPoints',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: isWf ? WireframeColors.ink : Colors.white,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
                   // API Health Pill
                   InkWell(
                     borderRadius: BorderRadius.circular(12),
@@ -587,7 +710,7 @@ class _DesktopDemoTopBar extends StatelessWidget {
                             const SizedBox(width: 5),
                             Text(
                               health.online
-                                  ? 'API :4000 Kết nối'
+                                  ? 'API Kết nối'
                                   : 'Backend Offline',
                               style: TextStyle(
                                 fontSize: 11.5,
@@ -601,7 +724,7 @@ class _DesktopDemoTopBar extends StatelessWidget {
                     ),
                   ),
 
-                  // Open Web Portal Button (cross-app ?mode=lowfi sync)
+                  // Open Web Portal
                   WireframeDashedBox(
                     enabled: isWf,
                     borderRadius: 12,
@@ -626,15 +749,9 @@ class _DesktopDemoTopBar extends StatelessWidget {
                           ),
                         ),
                         icon: const Icon(Icons.dashboard_outlined, size: 15),
-                        label: Text(
+                        label: const Text(
                           'Mở Web Portal',
                           style: TextStyle(
-                            fontFamily: isWf
-                                ? WireframeStyle.wireframeMonoFont
-                                : 'Inter',
-                            fontFamilyFallback: isWf
-                                ? WireframeStyle.wireframeFallbackFonts
-                                : null,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -643,95 +760,75 @@ class _DesktopDemoTopBar extends StatelessWidget {
                     ),
                   ),
 
-                  // Account Switcher Button
-                  WireframeDashedBox(
-                    enabled: isWf,
-                    borderRadius: 12,
-                    backgroundColor: Colors.white,
-                    strokeWidth: 1.4,
-                    child: SizedBox(
-                      height: 36,
-                      child: OutlinedButton.icon(
-                        onPressed: () => showFitGoAuthDialog(context, store),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor:
-                              isWf ? WireframeColors.ink : Colors.white,
-                          backgroundColor: isWf
-                              ? Colors.transparent
-                              : const Color(0xFF1E293B),
-                          side: isWf
-                              ? BorderSide.none
-                              : const BorderSide(color: Color(0xFF334155)),
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        icon: Icon(
-                          store.isAuthenticated
-                              ? Icons.verified_user_outlined
-                              : Icons.login_rounded,
-                          size: 15,
+                  // Account Button
+                  SizedBox(
+                    height: 36,
+                    child: OutlinedButton.icon(
+                      onPressed: () => showFitGoAuthDialog(context, store),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor:
+                            isWf ? WireframeColors.ink : Colors.white,
+                        backgroundColor:
+                            isWf ? Colors.white : const Color(0xFF1E293B),
+                        side: BorderSide(
                           color: isWf
-                              ? WireframeColors.ink
-                              : FitGoColors.emeraldFit,
+                              ? WireframeColors.dashedBorder
+                              : const Color(0xFF334155),
                         ),
-                        label: Text(
-                          store.isAuthenticated
-                              ? store.profile.fullName
-                              : 'Đăng nhập',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: Icon(
+                        store.isAuthenticated
+                            ? Icons.person_outline_rounded
+                            : Icons.login_rounded,
+                        size: 15,
+                        color: isWf
+                            ? WireframeColors.ink
+                            : FitGoColors.emeraldFit,
+                      ),
+                      label: Text(
+                        store.isAuthenticated
+                            ? store.profile.fullName
+                            : 'Đăng nhập',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   ),
 
-                  // Reset Demo Button
-                  WireframeDashedBox(
-                    enabled: isWf,
-                    borderRadius: 12,
-                    backgroundColor: Colors.white,
-                    strokeWidth: 1.4,
-                    child: SizedBox(
+                  // QA-only Reset button (only visible with ?qa=1)
+                  if (onResetQa != null)
+                    SizedBox(
                       height: 36,
                       child: OutlinedButton.icon(
-                        onPressed: store.isResettingDemo ? null : onResetDemo,
+                        onPressed: store.isResettingDemo ? null : onResetQa,
                         style: OutlinedButton.styleFrom(
                           foregroundColor:
                               isWf ? WireframeColors.ink : Colors.white,
-                          backgroundColor: isWf
-                              ? Colors.transparent
-                              : const Color(0xFF1E293B),
-                          side: isWf
-                              ? BorderSide.none
-                              : const BorderSide(color: Color(0xFF475569)),
+                          backgroundColor:
+                              isWf ? Colors.white : const Color(0xFF1E293B),
+                          side: const BorderSide(color: Color(0xFF475569)),
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        icon: Icon(
+                        icon: const Icon(
                           Icons.restart_alt,
                           size: 15,
-                          color: isWf
-                              ? WireframeColors.ink
-                              : FitGoColors.orangeFit,
+                          color: FitGoColors.orangeFit,
                         ),
-                        label: Text(
-                          store.isResettingDemo
-                              ? 'Đang đặt lại…'
-                              : 'Reset Demo',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        label: const Text(
+                          'QA Reset',
+                          style: TextStyle(fontSize: 11.5),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ],
@@ -755,8 +852,6 @@ class _FitGoBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAiSelected = currentIndex == 2;
-
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -772,222 +867,47 @@ class _FitGoBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 62,
-          child: Stack(
-            clipBehavior: Clip.none,
+          height: 60,
+          child: Row(
             children: [
-              Row(
-                children: [
-                  _NavItem(
-                    icon: Icons.verified_outlined,
-                    label: 'Kích hoạt',
-                    selected: currentIndex == 0,
-                    isWireframe: isWireframe,
-                    onTap: () => onTap(0),
-                  ),
-                  _NavItem(
-                    icon: Icons.home_outlined,
-                    label: 'Lộ trình',
-                    selected: currentIndex == 1,
-                    isWireframe: isWireframe,
-                    onTap: () => onTap(1),
-                  ),
-                  const Expanded(child: SizedBox.shrink()),
-                  _NavItem(
-                    icon: Icons.restaurant_outlined,
-                    label: 'Dinh dưỡng',
-                    selected: currentIndex == 3,
-                    isWireframe: isWireframe,
-                    onTap: () => onTap(3),
-                  ),
-                  _NavItem(
-                    icon: Icons.card_giftcard_outlined,
-                    label: 'Đổi quà',
-                    selected: currentIndex == 4,
-                    isWireframe: isWireframe,
-                    onTap: () => onTap(4),
-                  ),
-                ],
+              _NavItem(
+                icon: Icons.home_rounded,
+                label: 'Home',
+                selected: currentIndex == 0,
+                isWireframe: isWireframe,
+                onTap: () => onTap(0),
               ),
-              // Floating center AI Pose button (-14px above nav bar)
-              Positioned(
-                top: -14,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Semantics(
-                    button: true,
-                    selected: isAiSelected,
-                    label: 'AI Pose',
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(18),
-                      onTap: () => onTap(2),
-                      child: SizedBox(
-                        width: 68,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              padding: EdgeInsets.all(isWireframe ? 3 : 0),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(18),
-                              ),
-                              child: WireframeDashedBox(
-                                enabled: isWireframe,
-                                borderRadius: 15,
-                                backgroundColor: WireframeColors.surface,
-                                strokeWidth: 2,
-                                dashLength: 5,
-                                gapLength: 3,
-                                highFiDecoration: BoxDecoration(
-                                  color: FitGoColors.orangeFit,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: Colors.white,
-                                    width: 4,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: (isAiSelected
-                                              ? FitGoColors.emeraldFit
-                                              : FitGoColors.orangeFit)
-                                          .withValues(alpha: 0.38),
-                                      blurRadius: 14,
-                                      offset: const Offset(0, 5),
-                                    ),
-                                  ],
-                                ),
-                                child: SizedBox(
-                                  width: isWireframe ? 42 : 48,
-                                  height: isWireframe ? 42 : 48,
-                                  child: Icon(
-                                    Icons.center_focus_strong,
-                                    color: isWireframe
-                                        ? WireframeColors.ink
-                                        : Colors.white,
-                                    size: 22,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'AI Pose',
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: isWireframe
-                                    ? WireframeColors.ink
-                                    : (isAiSelected
-                                        ? FitGoColors.emeraldFit
-                                        : FitGoColors.orangeFit),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+              _NavItem(
+                icon: Icons.accessibility_new_rounded,
+                label: 'AI Pose',
+                selected: currentIndex == 1,
+                isWireframe: isWireframe,
+                onTap: () => onTap(1),
+              ),
+              _NavItem(
+                icon: Icons.restaurant_rounded,
+                label: 'Dinh dưỡng',
+                selected: currentIndex == 2,
+                isWireframe: isWireframe,
+                onTap: () => onTap(2),
+              ),
+              _NavItem(
+                icon: Icons.card_giftcard_rounded,
+                label: 'Đổi quà',
+                selected: currentIndex == 3,
+                isWireframe: isWireframe,
+                onTap: () => onTap(3),
+              ),
+              _NavItem(
+                icon: Icons.person_rounded,
+                label: 'Tài khoản',
+                selected: currentIndex == 4,
+                isWireframe: isWireframe,
+                onTap: () => onTap(4),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PhoneStatusBar extends StatefulWidget {
-  const _PhoneStatusBar({required this.isDark, required this.isWireframe});
-
-  final bool isDark;
-  final bool isWireframe;
-
-  @override
-  State<_PhoneStatusBar> createState() => _PhoneStatusBarState();
-}
-
-class _PhoneStatusBarState extends State<_PhoneStatusBar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulseController;
-
-  @override
-  void initState() {
-    super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-      lowerBound: 0.45,
-      upperBound: 1.0,
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final useDark = widget.isDark && !widget.isWireframe;
-    final fg = useDark ? Colors.white : FitGoColors.navyFit;
-    final bg = useDark ? FitGoColors.navyFit : FitGoColors.slateBg;
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      color: bg,
-      padding: const EdgeInsets.fromLTRB(22, 10, 22, 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            '09:41',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: fg,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          Container(
-            width: 96,
-            height: 20,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: useDark ? const Color(0xFF020617) : FitGoColors.navyFit,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            alignment: Alignment.centerRight,
-            child: FadeTransition(
-              opacity: _pulseController,
-              child: Container(
-                width: 7,
-                height: 7,
-                decoration: const BoxDecoration(
-                  color: FitGoColors.emeraldFit,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.wifi, size: 14, color: fg),
-              const SizedBox(width: 5),
-              const Icon(
-                Icons.battery_charging_full,
-                size: 16,
-                color: FitGoColors.emeraldFit,
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
@@ -1010,34 +930,93 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isWireframe
-        ? (selected ? WireframeColors.ink : WireframeColors.dashedBorder)
-        : (selected ? FitGoColors.emeraldFit : const Color(0xFF94A3B8));
+    final activeColor =
+        isWireframe ? WireframeColors.ink : FitGoColors.emeraldFit;
+    final inactiveColor =
+        isWireframe ? WireframeColors.inkMuted : const Color(0xFF94A3B8);
+    final color = selected ? activeColor : inactiveColor;
+
     return Expanded(
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 20, color: color),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: color,
-                ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 21, color: color),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: color,
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PhoneStatusBar extends StatelessWidget {
+  const _PhoneStatusBar({
+    required this.isDark,
+    required this.isWireframe,
+  });
+
+  final bool isDark;
+  final bool isWireframe;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = isDark ? FitGoColors.navyFit : FitGoColors.slateBg;
+    final fg = isDark ? Colors.white : FitGoColors.navyFit;
+
+    return Container(
+      color: bg,
+      padding: const EdgeInsets.fromLTRB(22, 10, 22, 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            '09:41',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: fg,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          // Hardware Dynamic Island remains dark realistic bezel in both High-Fi and Low-Fi
+          Container(
+            width: 86,
+            height: 22,
+            decoration: BoxDecoration(
+              color: FitGoColors.navyFit,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            alignment: Alignment.centerRight,
+            child: Container(
+              width: 7,
+              height: 7,
+              decoration: const BoxDecoration(
+                color: FitGoColors.emeraldFit,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              Icon(Icons.wifi_rounded, size: 14, color: fg),
+              const SizedBox(width: 4),
+              Icon(Icons.battery_full_rounded, size: 15, color: fg),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

@@ -7,6 +7,9 @@ erDiagram
     USERS ||--o{ AI_LOGS : "1-N logs telemetry"
     USERS ||--o{ VOUCHER_REDEMPTIONS : "1-N redeems"
     USERS ||--o{ SUBSCRIPTION_ORDERS : "1-N subscribes B2C"
+    USERS ||--o{ MEAL_LOGS : "1-N logs nutrition"
+
+    FOOD_ITEMS ||--o{ MEAL_LOGS : "1-N referenced in"
 
     GYM_PARTNERS ||--o{ MEMBERSHIP_CODES : "1-N issues B2B2C"
     GYM_PARTNERS ||--o{ WORKOUT_SESSIONS : "1-N hosts"
@@ -26,6 +29,7 @@ erDiagram
         enum role "MEMBER | GYM_PARTNER | ADMIN"
         enum membership_tier "FREE | PREMIUM_B2B2C | PREMIUM_B2C"
         timestamp membership_expires_at
+        int ai_turns_remaining "CHECK >= 0, default 10"
         text home_gym_id FK
         int streak_days
         int longest_streak
@@ -35,8 +39,18 @@ erDiagram
         int sessions_per_week
         int height_cm
         decimal weight_kg
+        int age
+        enum gender "MALE | FEMALE"
+        float bmi
+        int target_kcal
+        int target_protein_g
+        varchar linked_bank_name
+        varchar linked_bank_last4 "masked 4 digits only"
+        boolean auto_renew
         boolean medical_disclaimer_accepted
         timestamp medical_disclaimer_accepted_at
+        boolean privacy_consent_accepted
+        timestamp privacy_consent_accepted_at
         boolean profile_completed
     }
 
@@ -68,8 +82,13 @@ erDiagram
 
     EXERCISES {
         text id PK
-        varchar code UK "SQUAT | PUSHUP | PLANK | LUNGE"
+        varchar code UK "12 exercises across 4 groups"
         varchar name
+        enum group_code "LEG | CHEST | SHOULDER | CORE"
+        varchar group_name
+        enum measurement_type "REPS | SECONDS"
+        varchar video_url
+        boolean is_today_featured
         varchar target_muscles
         enum difficulty
         varchar prescription
@@ -160,7 +179,30 @@ erDiagram
         enum plan_code "MONTHLY_79K | QUARTERLY_199K | YEARLY_599K"
         int amount_vnd
         int duration_days
-        enum payment_provider "MOMO | ZALOPAY | VNPAY"
+        enum payment_provider "MOMO | ZALOPAY | VNPAY | BANK_TRANSFER"
         enum status "PENDING | PAID | FAILED"
         timestamp paid_at
+    }
+
+    FOOD_ITEMS {
+        text id PK
+        varchar code UK
+        varchar name
+        int kcal_per_100g
+        float protein_per_100g
+        float carbs_per_100g
+        float fat_per_100g
+        boolean is_active
+    }
+
+    MEAL_LOGS {
+        text id PK
+        text user_id FK
+        text food_item_id FK
+        varchar food_name_snapshot
+        int grams "CHECK > 0"
+        int kcal
+        float protein_g
+        varchar logged_date_key "YYYY-MM-DD UTC+7"
+        timestamp logged_at
     }

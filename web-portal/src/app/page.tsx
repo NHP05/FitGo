@@ -16,6 +16,7 @@ import {
   fetchPortalDashboard,
   fetchPortalRedemptions,
   loginPartner,
+  markPortalRedemptionUsed,
   MOBILE_DEMO_URL,
   PortalApiError,
   resetDemoDatabase,
@@ -76,6 +77,9 @@ export default function PartnerPortalPage() {
 
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [isCreatingCode, setIsCreatingCode] = useState<boolean>(false);
+  const [confirmingRedemptionCode, setConfirmingRedemptionCode] = useState<
+    string | null
+  >(null);
   const [isResetting, setIsResetting] = useState<boolean>(false);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
   const [isWireframe, setIsWireframe] = useState<boolean>(false);
@@ -338,13 +342,42 @@ export default function PartnerPortalPage() {
     }
   };
 
+  const handleMarkRedemptionUsed = async (redemptionCode: string) => {
+    if (!session || confirmingRedemptionCode) return;
+    setConfirmingRedemptionCode(redemptionCode);
+    try {
+      const updated = await markPortalRedemptionUsed(
+        session.accessToken,
+        redemptionCode,
+      );
+      setRedemptions((prev) =>
+        prev.map((item) =>
+          item.redemptionCode === updated.redemptionCode ? updated : item,
+        ),
+      );
+      pushToast(
+        `Đã đối soát ${updated.redemptionCode}`,
+        `E-Voucher của ${updated.user.fullName} đã chuyển sang trạng thái Đã sử dụng (USED).`,
+        'success',
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Không thể xác nhận sử dụng E-Voucher.';
+      pushToast('Đối soát thất bại', msg, 'warning');
+    } finally {
+      setConfirmingRedemptionCode(null);
+    }
+  };
+
   const handleToggleWireframe = () => {
     const next = !isWireframe;
     setIsWireframe(next);
     pushToast(
       next ? 'Đã bật Low-Fi Wireframe' : 'Đã bật High-Fi UI',
       next
-        ? 'Đã bật Low-Fi Wireframe — Hiển thị khung xương bố cục phục vụ đối chiếu thiết kế Chương 3.'
+        ? 'Đã bật Low-Fi Wireframe — Hiển thị khung xương bố cục phục vụ đối chiếu thiết kế.'
         : 'Đã bật High-Fi UI — Hiển thị đầy đủ màu sắc Design System & nhận diện FitGo.',
       next ? 'info' : 'success',
     );
@@ -467,7 +500,11 @@ export default function PartnerPortalPage() {
             onGenerateCode={handleGenerateCode}
             onCopyCode={handleCopyCode}
           />
-          <VoucherReconciliationTable redemptions={redemptions} />
+          <VoucherReconciliationTable
+            redemptions={redemptions}
+            confirmingCode={confirmingRedemptionCode}
+            onMarkUsed={(code) => void handleMarkRedemptionUsed(code)}
+          />
         </div>
       </main>
 

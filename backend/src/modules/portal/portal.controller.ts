@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  Param,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -9,6 +11,7 @@ import {
 import {
   ApiBearerAuth,
   ApiOperation,
+  ApiParam,
   ApiQuery,
   ApiResponse,
   ApiTags,
@@ -93,6 +96,29 @@ export class PortalController {
       user.userId,
       user.role,
       query.category,
+    );
+  }
+
+  @Patch('redemptions/:redemptionCode/use')
+  @ApiOperation({
+    summary:
+      'Xác nhận hội viên đã sử dụng E-Voucher tại quầy (ISSUED → USED, chặn xác nhận lặp 409)',
+  })
+  @ApiParam({ name: 'redemptionCode', example: 'FG-WS9910' })
+  @ApiResponse({
+    status: 200,
+    description: 'Cập nhật trạng thái USED thành công.',
+  })
+  @ApiResponse({ status: 404, description: 'Không tìm thấy mã E-Voucher.' })
+  @ApiResponse({ status: 409, description: 'Mã đã được sử dụng trước đó.' })
+  async markRedemptionUsed(
+    @CurrentUser() user: AuthUserPayload,
+    @Param('redemptionCode') redemptionCode: string,
+  ) {
+    return this.portalService.markRedemptionUsed(
+      user.userId,
+      user.role,
+      redemptionCode,
     );
   }
 }

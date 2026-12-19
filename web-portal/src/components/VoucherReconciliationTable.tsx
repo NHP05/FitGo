@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Receipt } from 'lucide-react';
+import { CheckCircle2, Receipt } from 'lucide-react';
 import {
   formatVoucherCategoryLabel,
   VoucherCategoryApi,
@@ -10,6 +10,8 @@ import {
 
 interface VoucherReconciliationTableProps {
   redemptions: VoucherRedemptionRecord[];
+  confirmingCode: string | null;
+  onMarkUsed: (redemptionCode: string) => void;
 }
 
 const CATEGORY_TABS: ReadonlyArray<{
@@ -39,6 +41,8 @@ function formatTimestamp(iso: string): string {
 
 export function VoucherReconciliationTable({
   redemptions,
+  confirmingCode,
+  onMarkUsed,
 }: VoucherReconciliationTableProps) {
   const [selectedCategory, setSelectedCategory] = useState<
     'ALL' | VoucherCategoryApi
@@ -118,7 +122,7 @@ export function VoucherReconciliationTable({
               <th className="py-2.5 px-3">Đối tác &amp; Nhóm</th>
               <th className="py-2.5 px-3">Ưu đãi</th>
               <th className="py-2.5 px-3 text-right">FitPoints</th>
-              <th className="py-2.5 px-3">Trạng thái</th>
+              <th className="py-2.5 px-3">Trạng thái &amp; Đối soát</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -159,17 +163,40 @@ export function VoucherReconciliationTable({
                   </td>
                   <td className="py-3 px-3 whitespace-nowrap">
                     {row.status === 'USED' ? (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                        Đã xác thực (USED)
-                      </span>
+                      <div className="space-y-0.5">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                          <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                          Đã sử dụng (USED)
+                        </span>
+                        {row.usedAt && (
+                          <div className="text-[10px] text-slate-500 tabular-nums">
+                            {formatTimestamp(row.usedAt)}
+                          </div>
+                        )}
+                      </div>
                     ) : row.status === 'EXPIRED' ? (
                       <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px]">
                         Hết hạn (EXPIRED)
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 font-bold text-[10px]">
-                        Chờ dùng (ISSUED)
-                      </span>
+                      <div className="flex flex-col items-start gap-1.5">
+                        <span className="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 font-bold text-[10px]">
+                          Đã phát hành (ISSUED)
+                        </span>
+                        <button
+                          type="button"
+                          disabled={confirmingCode === row.redemptionCode}
+                          onClick={() => onMarkUsed(row.redemptionCode)}
+                          className="btn-press inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emeraldFit text-white hover:bg-emerald-600 disabled:opacity-60 font-bold text-[10.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navyFit"
+                        >
+                          <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                          <span>
+                            {confirmingCode === row.redemptionCode
+                              ? 'Đang xác nhận…'
+                              : 'Xác nhận đã dùng'}
+                          </span>
+                        </button>
+                      </div>
                     )}
                   </td>
                 </tr>

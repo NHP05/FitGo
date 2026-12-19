@@ -11,6 +11,8 @@
 }
 
 :root {
+  --font-inter: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-montserrat: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
   --ease-out-snappy: cubic-bezier(0.23, 1, 0.32, 1);
 }
 

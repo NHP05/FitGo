@@ -6,6 +6,7 @@ import 'pose_landmark.dart';
 
 class WorkoutSessionPayload {
   const WorkoutSessionPayload({
+    this.sessionId,
     required this.title,
     required this.durationSec,
     required this.isSamplePlan,
@@ -17,6 +18,7 @@ class WorkoutSessionPayload {
     required this.clientPlatform,
   });
 
+  final String? sessionId;
   final String title;
   final int durationSec;
   final bool isSamplePlan;
@@ -29,6 +31,7 @@ class WorkoutSessionPayload {
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
+      if (sessionId != null && sessionId!.isNotEmpty) 'sessionId': sessionId,
       'title': title,
       'durationSec': durationSec,
       'isSamplePlan': isSamplePlan,
@@ -53,12 +56,14 @@ class WorkoutSessionTracker {
     required this.exerciseCode,
     required this.clientPlatform,
     required this.isSamplePlan,
+    this.sessionId,
     int? startedAtMs,
   }) : _startedAtMs = startedAtMs ?? DateTime.now().millisecondsSinceEpoch;
 
   final PoseExerciseCode exerciseCode;
   final String clientPlatform;
   final bool isSamplePlan;
+  String? sessionId;
 
   int _startedAtMs;
   int _repCount = 0;
@@ -71,7 +76,9 @@ class WorkoutSessionTracker {
   double get currentAccuracy {
     if (_accuracySamples.isEmpty) return 95.0;
     final sum = _accuracySamples.fold<double>(0.0, (a, b) => a + b);
-    return double.parse((sum / _accuracySamples.length).clamp(0.0, 100.0).toStringAsFixed(1));
+    return double.parse(
+      (sum / _accuracySamples.length).clamp(0.0, 100.0).toStringAsFixed(1),
+    );
   }
 
   int get currentAvgInferenceMs {
@@ -88,13 +95,18 @@ class WorkoutSessionTracker {
       final cleanKey = entry.key.replaceAll(uriPattern, '').trim();
       if (cleanKey.isEmpty) continue;
       final formatted = '${cleanKey}_x${entry.value}';
-      result.add(formatted.length > 120 ? formatted.substring(0, 120) : formatted);
+      result.add(
+        formatted.length > 120 ? formatted.substring(0, 120) : formatted,
+      );
     }
     return result;
   }
 
-  void reset({int? startedAtMs}) {
+  void reset({int? startedAtMs, String? newSessionId}) {
     _startedAtMs = startedAtMs ?? DateTime.now().millisecondsSinceEpoch;
+    if (newSessionId != null) {
+      sessionId = newSessionId;
+    }
     _repCount = 0;
     _accuracySamples.clear();
     _inferenceSamples.clear();
@@ -125,7 +137,10 @@ class WorkoutSessionTracker {
     _inferenceSamples.add(24);
   }
 
-  void recordSimulatedPostureError(String errorCode, {required int timestampMs}) {
+  void recordSimulatedPostureError(
+    String errorCode, {
+    required int timestampMs,
+  }) {
     _accuracySamples.add(68.0);
     _inferenceSamples.add(24);
     _errorCounts[errorCode] = (_errorCounts[errorCode] ?? 0) + 1;
@@ -139,7 +154,7 @@ class WorkoutSessionTracker {
     final elapsedSec = math.max(1, ((currentMs - _startedAtMs) / 1000).round());
 
     int durationSec;
-    if (exerciseCode == PoseExerciseCode.plank) {
+    if (exerciseCode.isHoldExercise) {
       durationSec = math.max(elapsedSec, math.max(10, _repCount));
     } else if (clientPlatform == 'simulation') {
       durationSec = math.max(elapsedSec, math.max(10, _repCount * 3));
@@ -155,6 +170,7 @@ class WorkoutSessionTracker {
             : title.trim());
 
     return WorkoutSessionPayload(
+      sessionId: sessionId,
       title: safeTitle,
       durationSec: durationSec.clamp(1, 14400),
       isSamplePlan: isSamplePlan,
