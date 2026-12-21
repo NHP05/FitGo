@@ -15,8 +15,13 @@ class WorkoutApiResponse {
   final String? errorMessage;
 }
 
+const String _defaultFitGoApiUrl = String.fromEnvironment(
+  'FITGO_API_URL',
+  defaultValue: 'http://localhost:4000/api/v1',
+);
+
 class FitGoApiClient {
-  FitGoApiClient({this.baseUrl = 'http://localhost:4000/api/v1'});
+  FitGoApiClient({this.baseUrl = _defaultFitGoApiUrl});
 
   final String baseUrl;
   String? _accessToken;

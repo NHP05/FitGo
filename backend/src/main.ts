@@ -55,8 +55,19 @@ async function bootstrap(): Promise<void> {
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);
+  const swaggerCdnBase =
+    'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.18.2';
   SwaggerModule.setup('api/docs', app, document, {
     customSiteTitle: 'FitGo API Docs',
+    ...(process.env.VERCEL === '1'
+      ? {
+          customCssUrl: `${swaggerCdnBase}/swagger-ui.css`,
+          customJs: [
+            `${swaggerCdnBase}/swagger-ui-bundle.js`,
+            `${swaggerCdnBase}/swagger-ui-standalone-preset.js`,
+          ],
+        }
+      : {}),
     swaggerOptions: {
       persistAuthorization: true,
     },

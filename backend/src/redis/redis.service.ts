@@ -28,6 +28,11 @@ export class RedisService implements OnModuleDestroy {
   }
 
   private initClient(): void {
+    if (process.env.VERCEL === '1' && !process.env.REDIS_URL) {
+      this.isReady = false;
+      this.client = null;
+      return;
+    }
     const url = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
     try {
       this.client = new Redis(url, {

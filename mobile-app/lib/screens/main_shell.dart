@@ -14,7 +14,10 @@ import 'nutrition_screen.dart';
 import 'reward_hub_screen.dart';
 import 'upgrade_screen.dart';
 
-const String _webPortalDemoUrl = 'http://localhost:3000';
+const String _webPortalDemoUrl = String.fromEnvironment(
+  'FITGO_PORTAL_URL',
+  defaultValue: 'http://localhost:3000',
+);
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key, required this.store});

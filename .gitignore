@@ -42,3 +42,8 @@ Thumbs.db
 # Keep Docs intact (read-only reference)
 !Docs/
 !docs_tech/
+
+# Chapter 4 Report & Generated Screenshots (Local Only)
+report_chapter4_assets/
+Chương 4 - Kiến trúc hệ thống, Hạ tầng kỹ thuật và Hiện thực sản phẩm MVP (FitGo).docx
+~$*.docx
