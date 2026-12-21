@@ -3,10 +3,15 @@ node_modules/
 .pnp
 .pnp.js
 
-# Next.js
+# Next.js & TypeScript build info
 web-portal/.next/
 web-portal/out/
 web-portal/next-env.d.ts
+*.tsbuildinfo
+
+# Vercel CLI
+.vercel
+**/.vercel
 
 # NestJS
 backend/dist/

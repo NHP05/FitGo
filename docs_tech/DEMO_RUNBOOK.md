@@ -1,6 +1,11 @@
 # FitGo — Sổ tay Vận hành Live Demo (05/12/2026)
 
-> **Phạm vi:** Hướng dẫn khởi chạy 1 chạm trên Windows, trình tự chuyển đổi mượt mà giữa **Mobile App (`:3001`)** và **Web Portal B2B (`:3000`)**, khôi phục dữ liệu mẫu và xử lý sự cố tức thời trong buổi thuyết trình môn Thương mại Điện tử (`CO3027` — Nhóm G4).
+> **Phạm vi:** Hướng dẫn vận hành cả bản **Production công khai trên Vercel (HTTPS)** và bản **Local 1 chạm trên Windows**, trình tự chuyển đổi mượt mà giữa **Mobile App** và **Web Portal B2B**, khôi phục dữ liệu mẫu và xử lý sự cố tức thời trong buổi thuyết trình môn Thương mại Điện tử (`CO3027` — Nhóm G4).
+>
+> **Link Production công khai (Vercel `sin1` + Neon Postgres):**
+> - **Mobile App (B2C):** https://fitgo-app.vercel.app
+> - **Web Portal (B2B):** https://fitgo-portal.vercel.app
+> - **Backend API / Swagger Docs:** https://fitgo-api-ten.vercel.app/api/docs *(Health: https://fitgo-api-ten.vercel.app/api/v1/health)*
 
 ---
 
